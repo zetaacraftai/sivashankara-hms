@@ -70,13 +70,13 @@ Reception, nursing, lab, radiology, pharmacy, billing and admin work across all 
 Every OPD patient moves through the stages below, and only one patient can be with a doctor at a time; the server refuses a second call until the current visit is finished or requeued.
 
 ```
-OPD:  Reception --fee--> Waiting --called--> WITH DOCTOR --Rx--> Pharmacy --paid--> Home
-                                              |   ^   \--no medicines-------------> Home
+OPD:  Reception --fee--> Waiting --called--> WITH DOCTOR --Rx--> Pharmacy --paid--> Out
+                                              |   ^   \--no medicines-------------> Out
                                               v   |
                                             Tests --reports ready--> Revisit (token R)
                                               |
                                             admit
-IP:   Emergency --> Admitted --> Procedure reg. --> Pre-op tests --> Procedure --> Post-op --> Discharge home / Refer out
+IP:   Emergency --> Admitted --> Procedure reg. --> Pre-op tests --> Procedure --> Post-op --> Discharge (out) / Refer out
 ```
 
 Tests send the patient out and back: when the last report is entered, the patient rejoins the same doctor’s queue as a revisit (token marked R). Emergency patients skip OPD and are admitted straight away; in-patients also get daily IP notes and nursing notes until discharge or referral.
@@ -255,6 +255,20 @@ Doctors get no department tabs on Today’s OPD or In-patients, no hospital figu
 - Confirmations (cancel visit, discharge, refer, delete reminder) and notices use the app’s own dialog, never the browser’s pop-up.
 - Dropdowns, choice buttons and tabs are the app’s own controls, styled the same on every screen.
 
+## Overview dates and finance
+
+Every Overview filters by date, and admin and billing get a finance panel; both come from one endpoint so the tiles, bars and lists always agree.
+
+| Endpoint | Returns | Who |
+| --- | --- | --- |
+| `GET /api/dashboard/summary?from&to` | Activity counts (OPD visits, patients seen, new registrations, admissions, discharges, average stay, emergencies, tests ordered and reported, prescriptions written and dispensed, procedures), per department, per day | Every role; a doctor’s counts cover only their own patients and own department row |
+| same, `finance` block | Collected (payments + advances − refunds), billed, discounts, refunds, advances, dues on the period’s bills, all open dues, by payment mode, bill type, department and billed service, per day | Admin and billing only |
+| `GET /api/dashboard/visits?from&to` | Up to 500 visits and admissions in the range with patient, doctor, stage and billed amount (amount hidden from doctors) | Every role; doctors see their own |
+
+Dates are India time (`Asia/Kolkata`), inclusive, at most one year, and the start may not be after the end. Payments are counted on the day they were received; bills, items and discounts on the day they were raised. The frontend pieces are in `components/Period.jsx` (`DateRange`, `PeriodSummary`, `PeriodVisits`); the chosen range lives in the address as `?from=&to=`. Live panels (“Right now”) show only when the range reaches today.
+
+Long lists scroll inside their panel (`.panel.table-wrap`, `.table-wrap.scroll-y`) with sticky column headings; modal bodies and the left-hand lists scroll on their own; print removes these limits.
+
 ## Database, start-up upgrades and backups
 
 The database is PostgreSQL built around one `encounters` table (a visit or an admission) that every note, test, prescription, bill and procedure hangs from. Money is stored in paise, busy history tables are split by month, and bill totals are kept by a trigger.
@@ -346,6 +360,8 @@ The same flow is checked automatically before every release: `node scripts/smoke
 ## Issues found and fixed
 
 Sixteen problems were found while building these changes; all are fixed and covered by the checklist above. Commits are in `zetaacraftai/sivashankara-hms` on `main`.
+
+Overview round, commit `ba0775c`: the Overview had no date filter and no money figures, the admin Reports tab was fixed to the last 30 days, and long tables stretched the page. All four are fixed as described in “Overview dates and finance”; doctors’ period figures and department rows are limited to their own department.
 
 Latest round, commit `df84620`:
 

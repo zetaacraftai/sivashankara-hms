@@ -18,6 +18,33 @@ The bar at the top counts, live, today’s OPD visits, patients waiting, patient
 
 For a doctor or nurse, the left menu takes their department’s colour: sky blue for Orthopaedics, pink for IVF & Fertility and lilac for Paediatrics. Other staff see navy.
 
+### Choosing dates on the Overview
+
+Every Overview has a date bar at the top: **Today**, **Yesterday**, **Last 7 days**, **Last 30 days**, **This month**, **Last month**, or any **From** and **To** dates. The bar stays at the top while you scroll.
+
+- The summary figures follow the chosen dates. Each role sees its own: doctors see their own OPD visits, patients, admissions, procedures, tests and prescriptions; the lab sees tests ordered and reported; the pharmacy sees prescriptions written and dispensed; reception and nurses see the hospital’s activity.
+- **Visits and admissions** lists every visit in the period, newest first, with an OPD / Admissions switch and a filter box. Click a name to open the patient’s history.
+- When the dates reach today, **Right now** shows the live lists (your patients, payments to collect, queues). For a past period only the totals and the visits list are shown.
+- The chosen dates stay in the page address, so the same view can be bookmarked or reopened.
+
+### Finance (admin and billing)
+
+The admin’s and the billing clerk’s Overview opens with a **Finance** panel for the chosen dates:
+
+| Figure | Meaning |
+| --- | --- |
+| Collected | All payments and advances received, minus refunds |
+| Billed in period | Total of bills raised in the period, after discounts, and how many |
+| Discounts, Refunds, Advances taken | Each total for the period |
+| Still due on these bills | What is unpaid on the bills raised in the period |
+| All dues now | Everything unpaid today, on any bill |
+
+Under the figures, bars show the money collected by payment mode (cash, UPI, card…), by bill type (OPD, in-patient, pharmacy) and by department, and what was billed by service (consultations, tests, procedures, packages, beds, medicines). For more than one day, a column chart shows the amount collected each day; point at a column to read its date and amount. Doctors and other staff never see money figures.
+
+**Admin & reports → Reports** has the same date bar for the day-by-day table.
+
+Long lists and tables scroll inside their own box with the column headings kept in view, so the rest of the page stays in place.
+
 ### Demo logins
 
 All demo staff use the password **Shiva@123**. Change every password before real patients are entered.

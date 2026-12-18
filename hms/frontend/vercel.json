@@ -1,7 +1,11 @@
 {
-  "$comment": "Vercel: Root Directory = hms/frontend. Set VITE_API_URL to the backend address (e.g. https://shivashankara-hms-api.onrender.com).",
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
 }

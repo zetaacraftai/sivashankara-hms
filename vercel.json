@@ -1,8 +1,12 @@
 {
-  "$comment": "Builds the HMS app (hms/frontend) when the Vercel Root Directory is left at the repository root. If Root Directory is set to hms/frontend, hms/frontend/vercel.json is used instead.",
   "installCommand": "cd hms/frontend && npm ci",
   "buildCommand": "cd hms/frontend && npm run build",
   "outputDirectory": "hms/frontend/dist",
   "framework": null,
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
 }

@@ -23,10 +23,26 @@ app.set('trust proxy', 1);
 app.use(cors({ origin: config.corsOrigins.includes('*') ? true : config.corsOrigins }));
 app.use(express.json({ limit: '1mb' }));
 
+// Render's liveness check: answers as long as the server is running (the database check is /api/health)
+app.get('/api/ping', (_req, res) => res.json({ ok: true }));
 app.get('/api/health', async (_req, res) => {
-  // demo: true when the sample data is loaded — the login screen then lists the demo accounts
-  const demo = await pool.query(`SELECT to_regclass('public.demo_meta') IS NOT NULL AS d`).then((r) => r.rows[0].d).catch(() => false);
-  res.json({ ok: true, demo, at: new Date() });
+  // Explains database problems in plain words (never shows the password)
+  try {
+    const r = await pool.query(`SELECT to_regclass('public.staff') IS NOT NULL AS tables, to_regclass('public.demo_meta') IS NOT NULL AS demo`);
+    const { tables, demo } = r.rows[0];
+    if (!tables) return res.status(503).json({ ok: false, problem: 'Connected to the database, but the HMS tables are missing. Run the SQL files in Supabase (reset → sample or empty → supabase_secure).' });
+    res.json({ ok: true, database: 'connected', demo, at: new Date() });
+  } catch (e) {
+    const m = String(e.message || e);
+    const hint = /password authentication/i.test(m) ? 'Wrong database password in DATABASE_URL.'
+      : /Tenant or user not found/i.test(m) ? 'Wrong user name in DATABASE_URL — use the Session pooler line (user looks like postgres.xxxxxxxx).'
+      : /ENOTFOUND|getaddrinfo/i.test(m) ? 'The database address in DATABASE_URL is wrong or misspelled.'
+      : /timeout|ETIMEDOUT|ECONNREFUSED/i.test(m) ? 'Cannot reach the database — use the Session pooler line, port 5432, and check the Supabase project is not paused.'
+      : /certificate|SSL/i.test(m) ? 'SSL problem — make sure DB_SSL is 1.'
+      : /Invalid URL|ERR_INVALID_URL/i.test(m) ? 'DATABASE_URL is not a valid address — check for brackets, spaces or symbols in the password.'
+      : 'Database error.';
+    res.status(503).json({ ok: false, problem: hint, detail: m.replace(/postgres(ql)?:\/\/[^\s]+/g, '[hidden]').slice(0, 200) });
+  }
 });
 app.use('/api/auth', authR);
 app.use('/api/public', publicR);

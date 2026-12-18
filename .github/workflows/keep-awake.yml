@@ -1,0 +1,19 @@
+# Keeps the free Render service (and so the Supabase database) awake by opening /api/health
+# every 10 minutes. It only READS — no patient or hospital record is created or changed.
+# Setup: GitHub repo → Settings → Secrets and variables → Actions → Variables tab →
+#        New repository variable:  HMS_URL = https://<your-service>.onrender.com
+name: Keep HMS awake
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open the health check
+        env:
+          HMS_URL: ${{ vars.HMS_URL }}
+        run: |
+          if [ -z "$HMS_URL" ]; then echo "Set the HMS_URL repository variable first"; exit 0; fi
+          curl -fsS --max-time 120 "$HMS_URL/api/health" && echo " — awake"

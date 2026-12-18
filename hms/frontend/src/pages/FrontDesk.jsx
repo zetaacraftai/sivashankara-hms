@@ -1,55 +1,69 @@
 // Reception: find or register patient → OPD token (with fee) or Emergency admission
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api, inr, ageOf, deptCls } from '../api.js';
-import { Field, Modal, Empty, Seg, SearchBox, DeptTag, useLoad, useAction, Icon } from '../components/ui.jsx';
+import { api, inr, ageOf, deptCls, fmtTime } from '../api.js';
+import { Field, Modal, Empty, Seg, SearchBox, DeptTag, StageTag, Choice, useLoad, useAction, useSocket, Icon, Select } from '../components/ui.jsx';
 
-export function PatientForm({ onClose, onSaved, initial = {} }) {
-  const [f, setF] = useState({ gender: 'F', preferred_lang: 'te', ...initial });
+const BLOOD = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
+
+export function PatientForm({ onClose, onSaved, initial = {}, defaultDept }) {
+  const [depts] = useLoad(() => api.get('/admin/departments'));
+  const [f, setF] = useState({ gender: 'F', preferred_lang: 'te', dept_id: defaultDept || '', ...initial });
   const [ivf, setIvf] = useState(false);
   const [partner, setPartner] = useState({});
   const [run, busy] = useAction();
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const active = (depts || []).filter((d) => d.is_active);
+  const dept = active.find((d) => String(d.id) === String(f.dept_id));
+  const ivfDept = active.find((d) => d.code === 'IVF');
+  const toggleIvf = (on) => { setIvf(on); if (on && ivfDept) setF({ ...f, dept_id: ivfDept.id }); };
   const save = async () => {
     const body = { ...f };
     if (ivf) body.couple = { married_years: f.married_years, infertility_type: f.infertility_type, partner: partner.full_name ? { ...partner, gender: f.gender === 'F' ? 'M' : 'F' } : null };
     const r = await run(() => api.post('/patients', body), 'Patient registered');
     if (r) onSaved(r.patient, r.couple);
   };
+  const okPhone = /^\d{10}$/.test(f.phone || '');
   return (
-    <Modal title="New patient" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button>
-      <button className="btn primary" disabled={busy || !f.full_name || !f.phone} onClick={save}>Register patient</button></>}>
+    <Modal title="New patient" onClose={onClose} footer={<>
+      <span className="small muted grow">{dept ? <>Patient ID will start with <b>{dept.id_prefix || dept.code.slice(0, 2)}</b></> : 'Choose a department'}</span>
+      <button className="btn" onClick={onClose}>Cancel</button>
+      <button className="btn primary" disabled={busy || !f.full_name || !okPhone || !f.dept_id} onClick={save}>Register patient</button></>}>
       <div className="stack">
+        <Field label="Department">
+          <div className="dept-pick">{active.map((d) => (
+            <button key={d.id} type="button" className={`${deptCls(d.code)} ${String(f.dept_id) === String(d.id) ? 'on' : ''}`}
+              onClick={() => { setF({ ...f, dept_id: d.id }); if (d.code !== 'IVF') setIvf(false); }}>
+              <i />{d.name}<small>{d.id_prefix || d.code.slice(0, 2)}0000001</small></button>))}</div>
+        </Field>
         <Field label="Full name"><input className="input" value={f.full_name || ''} onChange={set('full_name')} autoFocus /></Field>
         <div className="grid-3">
-          <Field label="Gender"><select className="input" value={f.gender} onChange={set('gender')}><option value="F">Female</option><option value="M">Male</option><option value="O">Other</option></select></Field>
+          <Field label="Gender"><Choice value={f.gender} onChange={(v) => setF({ ...f, gender: v })} options={[['F', 'Female'], ['M', 'Male'], ['O', 'Other']]} /></Field>
           <Field label="Age (years)"><input className="input" type="number" min="0" max="120" value={f.age || ''} onChange={set('age')} /></Field>
           <Field label="or date of birth"><input className="input" type="date" value={f.dob || ''} onChange={set('dob')} /></Field>
         </div>
         <div className="grid-2">
-          <Field label="Mobile (WhatsApp)"><input className="input" inputMode="numeric" maxLength={10} value={f.phone || ''} onChange={set('phone')} /></Field>
-          <Field label="Alternate mobile"><input className="input" inputMode="numeric" maxLength={10} value={f.alt_phone || ''} onChange={set('alt_phone')} /></Field>
+          <Field label="Mobile (WhatsApp)"><input className="input" inputMode="numeric" maxLength={10} value={f.phone || ''} onChange={(e) => setF({ ...f, phone: e.target.value.replace(/\D/g, '') })} placeholder="10 digits" /></Field>
+          <Field label="Alternate mobile"><input className="input" inputMode="numeric" maxLength={10} value={f.alt_phone || ''} onChange={(e) => setF({ ...f, alt_phone: e.target.value.replace(/\D/g, '') })} /></Field>
         </div>
         <div className="grid-2">
           <Field label="Town / city"><input className="input" value={f.city || ''} onChange={set('city')} /></Field>
-          <Field label="Blood group"><select className="input" value={f.blood_group || ''} onChange={set('blood_group')}><option value="">Unknown</option>{['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map((b) => <option key={b}>{b}</option>)}</select></Field>
+          <Field label="Messages in"><Choice value={f.preferred_lang} onChange={(v) => setF({ ...f, preferred_lang: v })} options={[['te', 'తెలుగు Telugu'], ['en', 'English']]} /></Field>
         </div>
         <Field label="Address"><input className="input" value={f.address || ''} onChange={set('address')} /></Field>
-        <div className="grid-2">
-          <Field label="Known allergies"><input className="input" value={f.allergies || ''} onChange={set('allergies')} placeholder="None known" /></Field>
-          <Field label="Messages in"><select className="input" value={f.preferred_lang} onChange={set('preferred_lang')}><option value="te">Telugu</option><option value="en">English</option></select></Field>
-        </div>
-        <label className="check"><input type="checkbox" checked={ivf} onChange={(e) => setIvf(e.target.checked)} />Register as IVF couple</label>
+        <Field label="Blood group"><Choice cls="compact" value={f.blood_group || ''} onChange={(v) => setF({ ...f, blood_group: v })} options={[['', 'Unknown'], ...BLOOD.map((b) => [b, b])]} /></Field>
+        <Field label="Known allergies"><input className="input" value={f.allergies || ''} onChange={set('allergies')} placeholder="None known" /></Field>
+        <label className="check"><input type="checkbox" checked={ivf} onChange={(e) => toggleIvf(e.target.checked)} />Register as IVF couple</label>
         {ivf && (
           <div className="panel panel-b stack d-ivf" style={{ background: 'var(--blush-tint)', borderColor: 'transparent' }}>
-            <p className="small">Partner details are optional — you can add them on a later visit.</p>
+            <p className="small">Partner details are optional — you can add them on a later visit. The partner gets an IV patient ID too.</p>
             <div className="grid-2">
               <Field label="Partner name"><input className="input" value={partner.full_name || ''} onChange={(e) => setPartner({ ...partner, full_name: e.target.value })} /></Field>
               <Field label="Partner age"><input className="input" type="number" value={partner.age || ''} onChange={(e) => setPartner({ ...partner, age: e.target.value })} /></Field>
             </div>
             <div className="grid-2">
               <Field label="Years married"><input className="input" type="number" value={f.married_years || ''} onChange={set('married_years')} /></Field>
-              <Field label="Infertility"><select className="input" value={f.infertility_type || ''} onChange={set('infertility_type')}><option value="">—</option><option value="primary">Primary</option><option value="secondary">Secondary</option></select></Field>
+              <Field label="Infertility"><Choice value={f.infertility_type || ''} onChange={(v) => setF({ ...f, infertility_type: v })} options={[['', 'Not known'], ['primary', 'Primary'], ['secondary', 'Secondary']]} /></Field>
             </div>
           </div>
         )}
@@ -64,7 +78,7 @@ export function TokenSlip({ data, onClose }) {
       <div className={`stack ${deptCls(data.dept_code)}`} style={{ textAlign: 'center', justifyItems: 'center' }}>
         <div className="token big">{data.token}</div>
         <h2>{data.patient.full_name}</h2>
-        <p className="muted">{data.patient.uhid} · {data.doctor}</p>
+        <p className="muted"><b className="num">{data.patient.uhid}</b> · {data.doctor}</p>
         <p>{data.paid ? `Consultation fee ${inr(data.fee)} received` : data.fee > 0 ? `Fee ${inr(data.fee)} pending — token joins the queue after payment` : 'Follow-up visit — no fee'}</p>
         <p className="small muted">The token and live queue position have been sent on WhatsApp.</p>
       </div>
@@ -86,6 +100,9 @@ export default function FrontDesk() {
   const [opd, setOpd] = useState({ dept_id: params.get('dept') || '', doctor_id: params.get('doctor') || '', complaint: '', pay: 'cash' });
   const [er, setEr] = useState({ unknown: false, gender: 'M', advance_mode: 'cash' });
   const [run, busy] = useAction();
+  const [today, reloadToday] = useLoad(() => api.get('/opd/today'));
+  useSocket(['queue:changed', 'counts:update'], reloadToday);
+  useEffect(() => { if (patient?.reg_dept_id && !opd.dept_id) setOpd((o) => ({ ...o, dept_id: patient.reg_dept_id, doctor_id: '' })); }, [patient?.id]); // eslint-disable-line
 
   useEffect(() => {
     if (q.trim().length < 2) { setResults([]); return; }
@@ -96,6 +113,7 @@ export default function FrontDesk() {
   const deptDocs = (doctors || []).filter((d) => d.is_active && String(d.dept_id) === String(opd.dept_id));
   const dept = depts?.find((d) => String(d.id) === String(opd.dept_id));
   const doc = deptDocs.find((d) => String(d.id) === String(opd.doctor_id));
+  useEffect(() => { if (deptDocs.length === 1 && !opd.doctor_id) setOpd((o) => ({ ...o, doctor_id: deptDocs[0].id })); }, [opd.dept_id, deptDocs.length]); // eslint-disable-line
   const fee = doc?.consult_fee ?? dept?.consult_fee ?? 0;
 
   const registerOpd = async () => {
@@ -103,7 +121,7 @@ export default function FrontDesk() {
       appointment_id: params.get('appt') || undefined, payment: opd.pay === 'later' ? null : { mode: opd.pay, ref_no: opd.ref_no } }));
     if (r) {
       setSlip({ token: r.token, patient, doctor: doc?.full_name, fee: r.fee, paid: r.encounter.stage === 'waiting' && r.fee > 0, dept_code: dept?.code });
-      setPatient(null); setQ(''); setOpd({ ...opd, complaint: '', ref_no: '' });
+      setPatient(null); setQ(''); setOpd({ ...opd, complaint: '', ref_no: '' }); reloadToday();
     }
   };
   const registerEr = async () => {
@@ -120,22 +138,33 @@ export default function FrontDesk() {
   return (
     <div>
       <div className="page-head">
-        <div><h1>Front desk</h1><p>Find the patient by UHID, mobile or name — or register them.</p></div>
+        <div><h1>Front desk</h1><p>Find the patient by patient ID, mobile or name — or register them.</p></div>
         <Seg value={mode} onChange={setMode} options={[['opd', 'OPD registration'], ['er', 'Emergency']]} />
       </div>
       <div className="split">
         <section className="panel sticky-col">
           <div className="panel-b stack">
-            <SearchBox value={q} onChange={setQ} placeholder="UHID, mobile or name" autoFocus />
+            <SearchBox value={q} onChange={setQ} placeholder="Patient ID, mobile or name" autoFocus />
             <button className="btn" onClick={() => setShowNew(true)}><Icon name="plus" />New patient</button>
           </div>
-          <div style={{ maxHeight: 460, overflow: 'auto' }}>
+          <div className="scroll-list">
             {results.map((p) => (
-              <button key={p.id} className="panel-b row" onClick={() => setPatient(p)}
-                style={{ width: '100%', border: 0, borderTop: '1px solid var(--line-2)', background: patient?.id === p.id ? 'var(--accent-tint)' : '#fff', textAlign: 'left', cursor: 'pointer' }}>
+              <button key={p.id} className={`qrow as-btn ${patient?.id === p.id ? 'is-sel' : ''}`} onClick={() => setPatient(p)}>
+                <div className="pid">{p.uhid.slice(0, 2)}</div>
                 <div className="grow"><b>{p.full_name}</b><div className="small muted">{p.uhid} · {p.gender} {ageOf(p.dob) ?? ''} · {p.phone}</div></div>
               </button>))}
             {q.length >= 2 && !results.length && <Empty title="No match">Check the number, or register a new patient.</Empty>}
+            {q.trim().length < 2 && <>
+              <div className="list-h"><span>Today's tokens</span><b>{today?.length || 0}</b></div>
+              {!today?.length ? <Empty title="No tokens yet today">Issued tokens are listed here in order.</Empty> :
+                today.filter((t) => t.token_no).map((t) => (
+                  <button key={t.id} className={`qrow as-btn ${deptCls(t.dept_code)} ${patient?.id === t.patient_id ? 'is-sel' : ''}`}
+                    onClick={() => setPatient({ id: t.patient_id, uhid: t.uhid, full_name: t.full_name, gender: t.gender, dob: t.dob, phone: t.phone })}>
+                    <div className="token">{t.token_no}</div>
+                    <div className="grow"><b className="one-line">{t.full_name}</b><div className="small muted one-line">{t.uhid} · {fmtTime(t.opened_at)}</div></div>
+                    <StageTag stage={t.stage} />
+                  </button>))}
+            </>}
           </div>
         </section>
 
@@ -154,16 +183,16 @@ export default function FrontDesk() {
               <div className="panel-b stack">
                 {!patient && <p className="muted">Select or register a patient first.</p>}
                 <Field label="Department">
-                  <div className="chip-pick">{depts?.filter((d) => d.is_active).map((d) => (
+                  <div className="dept-pick">{depts?.filter((d) => d.is_active).map((d) => (
                     <button key={d.id} type="button" className={`${String(opd.dept_id) === String(d.id) ? 'on' : ''} ${deptCls(d.code)}`}
-                      onClick={() => setOpd({ ...opd, dept_id: d.id, doctor_id: '' })}>{d.name}</button>))}</div>
+                      onClick={() => setOpd({ ...opd, dept_id: d.id, doctor_id: '' })}><i />{d.name}<small>{inr(d.consult_fee)} consultation</small></button>))}</div>
                 </Field>
                 {opd.dept_id && <Field label="Doctor">
-                  <div className="chip-pick">{deptDocs.map((d) => <button key={d.id} type="button" className={String(opd.doctor_id) === String(d.id) ? 'on' : ''} onClick={() => setOpd({ ...opd, doctor_id: d.id })}>{d.full_name}</button>)}</div>
+                  <Choice value={opd.doctor_id} onChange={(v) => setOpd({ ...opd, doctor_id: v })} options={deptDocs.map((d) => [d.id, d.full_name])} />
                 </Field>}
                 <Field label="Reason for visit"><input className="input" value={opd.complaint} onChange={(e) => setOpd({ ...opd, complaint: e.target.value })} placeholder="e.g. knee pain for 2 months" /></Field>
                 <Field label="Consultation fee">
-                  <Seg value={opd.pay} onChange={(v) => setOpd({ ...opd, pay: v })} options={[['cash', 'Cash'], ['upi', 'UPI'], ['card', 'Card'], ['later', 'Collect later']]} />
+                  <Choice value={opd.pay} onChange={(v) => setOpd({ ...opd, pay: v })} options={[['cash', 'Cash'], ['upi', 'UPI'], ['card', 'Card'], ['later', 'Collect later']]} />
                 </Field>
                 {['upi', 'card'].includes(opd.pay) && <Field label="Transaction reference"><input className="input" value={opd.ref_no || ''} onChange={(e) => setOpd({ ...opd, ref_no: e.target.value })} /></Field>}
                 <p className="small muted">Follow-ups with the same doctor within the free-revisit window are charged ₹0 automatically.</p>
@@ -177,18 +206,18 @@ export default function FrontDesk() {
                 {(!patient || er.unknown) ? (
                   <div className="grid-3">
                     <Field label="Patient name (if known)"><input className="input" value={er.name || ''} onChange={(e) => setEr({ ...er, name: e.target.value })} /></Field>
-                    <Field label="Gender"><select className="input" value={er.gender} onChange={(e) => setEr({ ...er, gender: e.target.value })}><option value="M">Male</option><option value="F">Female</option><option value="O">Other</option></select></Field>
+                    <Field label="Gender"><Select value={er.gender} onChange={(e) => setEr({ ...er, gender: e.target.value })}><option value="M">Male</option><option value="F">Female</option><option value="O">Other</option></Select></Field>
                     <Field label="Approx. age"><input className="input" type="number" value={er.age || ''} onChange={(e) => setEr({ ...er, age: e.target.value })} /></Field>
                   </div>
                 ) : <label className="check"><input type="checkbox" checked={er.unknown} onChange={(e) => setEr({ ...er, unknown: e.target.checked })} />Different / unidentified patient</label>}
                 <div className="grid-2">
-                  <Field label="Department"><select className="input" value={er.dept_id || ''} onChange={(e) => setEr({ ...er, dept_id: e.target.value, doctor_id: '' })}><option value="">Choose…</option>{depts?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
-                  <Field label="Doctor on call"><select className="input" value={er.doctor_id || ''} onChange={(e) => setEr({ ...er, doctor_id: e.target.value })}><option value="">Assign later</option>{(doctors || []).filter((d) => String(d.dept_id) === String(er.dept_id)).map((d) => <option key={d.id} value={d.id}>{d.full_name}</option>)}</select></Field>
+                  <Field label="Department"><Select value={er.dept_id || ''} onChange={(e) => setEr({ ...er, dept_id: e.target.value, doctor_id: '' })}><option value="">Choose…</option>{depts?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></Field>
+                  <Field label="Doctor on call"><Select value={er.doctor_id || ''} onChange={(e) => setEr({ ...er, doctor_id: e.target.value })}><option value="">Assign later</option>{(doctors || []).filter((d) => String(d.dept_id) === String(er.dept_id)).map((d) => <option key={d.id} value={d.id}>{d.full_name}</option>)}</Select></Field>
                 </div>
                 <Field label="What happened"><input className="input" value={er.complaint || ''} onChange={(e) => setEr({ ...er, complaint: e.target.value })} placeholder="e.g. road accident, suspected femur fracture" /></Field>
                 <div className="grid-2">
-                  <Field label="Bed"><select className="input" value={er.bed_id || ''} onChange={(e) => setEr({ ...er, bed_id: e.target.value })}><option value="">Allocate later</option>
-                    {freeBeds.sort((a, b) => (a.ward_type === 'er' ? -1 : 1) - (b.ward_type === 'er' ? -1 : 1)).map((b) => <option key={b.bed_id} value={b.bed_id}>{b.ward} – {b.bed_no}</option>)}</select></Field>
+                  <Field label="Bed"><Select value={er.bed_id || ''} onChange={(e) => setEr({ ...er, bed_id: e.target.value })}><option value="">Allocate later</option>
+                    {freeBeds.sort((a, b) => (a.ward_type === 'er' ? -1 : 1) - (b.ward_type === 'er' ? -1 : 1)).map((b) => <option key={b.bed_id} value={b.bed_id}>{b.ward} – {b.bed_no}</option>)}</Select></Field>
                   <Field label="Provisional diagnosis"><input className="input" value={er.dx || ''} onChange={(e) => setEr({ ...er, dx: e.target.value })} /></Field>
                 </div>
                 <div className="grid-2">
@@ -197,7 +226,7 @@ export default function FrontDesk() {
                 </div>
                 <div className="grid-2">
                   <Field label="Advance (₹, optional)"><input className="input" type="number" value={er.advance || ''} onChange={(e) => setEr({ ...er, advance: e.target.value })} /></Field>
-                  <Field label="Paid by"><select className="input" value={er.advance_mode} onChange={(e) => setEr({ ...er, advance_mode: e.target.value })}><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option></select></Field>
+                  <Field label="Paid by"><Select value={er.advance_mode} onChange={(e) => setEr({ ...er, advance_mode: e.target.value })}><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option></Select></Field>
                 </div>
                 <button className="btn lg" style={{ background: 'var(--danger)', color: '#fff', borderColor: 'var(--danger)' }} disabled={!er.dept_id || busy} onClick={registerEr}>Admit as emergency</button>
               </div>
@@ -205,7 +234,8 @@ export default function FrontDesk() {
           )}
         </section>
       </div>
-      {showNew && <PatientForm initial={/^\d{10}$/.test(q) ? { phone: q } : { full_name: q }} onClose={() => setShowNew(false)} onSaved={(p) => { setShowNew(false); setPatient(p); setResults([p]); }} />}
+      {showNew && <PatientForm defaultDept={opd.dept_id} initial={/^\d{10}$/.test(q) ? { phone: q } : q ? { full_name: q } : {}} onClose={() => setShowNew(false)}
+        onSaved={(p) => { setShowNew(false); setPatient(p); setResults([p]); if (p.reg_dept_id) setOpd((o) => ({ ...o, dept_id: p.reg_dept_id, doctor_id: '' })); }} />}
       {slip && <TokenSlip data={slip} onClose={() => setSlip(null)} />}
     </div>
   );

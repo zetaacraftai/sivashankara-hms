@@ -2,6 +2,7 @@
 --  Shivashankara Hospital HMS — EMPTY hospital, ready for real use
 --  All tables + master data only: 3 departments, 16 staff logins (5 doctors),
 --  test and procedure price lists, 27 medicines, 7 wards with 100 beds. No patients.
+--  Patient IDs start at OR0000001 (Ortho), IV0000001 (IVF), PD0000001 (Paediatrics).
 --
 --  Run ONCE in an EMPTY database (Supabase / Neon SQL editor, pgAdmin, or: psql "<url>" -f this-file)
 --  All staff passwords: Shiva@123 — change them in Admin → Staff after the first login.
@@ -340,25 +341,6 @@ CREATE TYPE public.staff_role AS ENUM (
 
 
 --
--- Name: demo_shift_to_today(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.demo_shift_to_today() RETURNS integer
-    LANGUAGE plpgsql
-    AS $$
-DECLARE d int;
-BEGIN
-  SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date - snapshot_date INTO d FROM demo_meta LIMIT 1;
-  IF d IS NULL OR d = 0 THEN RETURN 0; END IF;
-  PERFORM shift_all_dates(d);
-  UPDATE demo_meta SET snapshot_date = (now() AT TIME ZONE 'Asia/Kolkata')::date;
-  -- reminders: recompute is done by the app; push stale ones to "now" so they fire once
-  UPDATE reminders SET next_fire_at = now() + interval '2 minutes' WHERE next_fire_at < now() AND NOT is_paused;
-  RETURN d;
-END $$;
-
-
---
 -- Name: detach_month(text, date); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -391,43 +373,6 @@ BEGIN
       END IF;
     END LOOP;
   END LOOP;
-END $$;
-
-
---
--- Name: shift_all_dates(integer); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.shift_all_dates(days integer) RETURNS void
-    LANGUAGE plpgsql
-    AS $$
-DECLARE r record;
-BEGIN
-  IF days = 0 THEN RETURN; END IF;
-  PERFORM ensure_month_partitions(1, 3);
-  FOR r IN
-    SELECT c.relname, string_agg(
-             CASE WHEN a.atttypid = 'date'::regtype
-                  THEN format('%I = %I + %s', a.attname, a.attname, days)
-                  ELSE format('%I = %I + make_interval(days => %s)', a.attname, a.attname, days) END, ', ') AS sets
-    FROM pg_class c
-    JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
-    JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
-    WHERE c.relkind IN ('r','p') AND NOT c.relispartition
-      AND a.atttypid IN ('date'::regtype, 'timestamptz'::regtype, 'timestamp'::regtype)
-      AND c.relname NOT IN ('demo_meta','token_counters')
-      AND NOT (c.relname = 'patients' AND a.attname = 'dob')
-      AND NOT (c.relname = 'medicine_batches' AND a.attname = 'expiry')
-      AND NOT (c.relname = 'otp_codes')
-    GROUP BY c.relname
-  LOOP
-    EXECUTE format('UPDATE %I SET %s', r.relname, r.sets);
-  END LOOP;
-  -- token counters are rebuilt from the visits (shifting a date primary key in place can collide)
-  DELETE FROM token_counters;
-  INSERT INTO token_counters(doctor_id, day, last_token)
-    SELECT doctor_id, visit_date, max(token_no) FROM encounters
-    WHERE token_no IS NOT NULL AND doctor_id IS NOT NULL GROUP BY 1, 2;
 END $$;
 
 
@@ -922,7 +867,8 @@ CREATE TABLE public.departments (
     theme_color character(7) DEFAULT '#38BDF8'::bpchar NOT NULL,
     consult_fee integer DEFAULT 50000 NOT NULL,
     revisit_free_days smallint DEFAULT 7 NOT NULL,
-    is_active boolean DEFAULT true NOT NULL
+    is_active boolean DEFAULT true NOT NULL,
+    id_prefix character varying(4)
 );
 
 
@@ -1108,6 +1054,16 @@ ALTER TABLE public.encounters ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
     NO MINVALUE
     NO MAXVALUE
     CACHE 1
+);
+
+
+--
+-- Name: id_counters; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.id_counters (
+    prefix character varying(4) NOT NULL,
+    last_no integer DEFAULT 0 NOT NULL
 );
 
 
@@ -1445,6 +1401,7 @@ CREATE TABLE public.patients (
     abha_id character varying(20),
     portal_enabled boolean DEFAULT true NOT NULL,
     created_by integer,
+    reg_dept_id smallint,
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
@@ -2180,9 +2137,9 @@ INSERT INTO public.beds (id, ward_id, bed_no, status, current_encounter_id) OVER
 -- Data for Name: departments; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.departments (id, code, name, name_te, theme_color, consult_fee, revisit_free_days, is_active) OVERRIDING SYSTEM VALUE VALUES (1, 'ORTHO', 'Orthopaedics', 'ఎముకల వైద్యం', '#0EA5E9', 50000, 7, true);
-INSERT INTO public.departments (id, code, name, name_te, theme_color, consult_fee, revisit_free_days, is_active) OVERRIDING SYSTEM VALUE VALUES (2, 'IVF', 'IVF & Fertility', 'ఐవీఎఫ్ & సంతాన సాఫల్యం', '#EC4899', 70000, 7, true);
-INSERT INTO public.departments (id, code, name, name_te, theme_color, consult_fee, revisit_free_days, is_active) OVERRIDING SYSTEM VALUE VALUES (3, 'PAED', 'Paediatrics', 'పిల్లల వైద్యం', '#8B5CF6', 40000, 7, true);
+INSERT INTO public.departments (id, code, name, name_te, theme_color, consult_fee, revisit_free_days, is_active, id_prefix) OVERRIDING SYSTEM VALUE VALUES (1, 'ORTHO', 'Orthopaedics', 'ఎముకల వైద్యం', '#0EA5E9', 50000, 7, true, 'OR');
+INSERT INTO public.departments (id, code, name, name_te, theme_color, consult_fee, revisit_free_days, is_active, id_prefix) OVERRIDING SYSTEM VALUE VALUES (2, 'IVF', 'IVF & Fertility', 'ఐవీఎఫ్ & సంతాన సాఫల్యం', '#EC4899', 70000, 7, true, 'IV');
+INSERT INTO public.departments (id, code, name, name_te, theme_color, consult_fee, revisit_free_days, is_active, id_prefix) OVERRIDING SYSTEM VALUE VALUES (3, 'PAED', 'Paediatrics', 'పిల్లల వైద్యం', '#8B5CF6', 40000, 7, true, 'PD');
 
 
 --
@@ -2223,6 +2180,12 @@ INSERT INTO public.departments (id, code, name, name_te, theme_color, consult_fe
 
 --
 -- Data for Name: encounters; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: id_counters; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 
@@ -2298,33 +2261,33 @@ INSERT INTO public.investigation_catalog (id, category, code, name, price, tat_h
 -- Data for Name: medicine_batches; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (1, 1, 'B1001', '2028-01-22', 500, '2026-12-18 09:15:37.460113+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (2, 2, 'B1002', '2028-01-22', 500, '2026-12-18 09:15:37.461169+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (3, 3, 'B1003', '2028-01-22', 500, '2026-12-18 09:15:37.461679+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (4, 4, 'B1004', '2028-01-22', 500, '2026-12-18 09:15:37.462082+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (5, 5, 'B1005', '2028-01-22', 500, '2026-12-18 09:15:37.462657+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (6, 6, 'B1006', '2028-01-22', 500, '2026-12-18 09:15:37.463636+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (7, 7, 'B1007', '2028-01-22', 500, '2026-12-18 09:15:37.464273+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (8, 8, 'B1008', '2028-01-22', 500, '2026-12-18 09:15:37.464763+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (9, 9, 'B1009', '2028-01-22', 500, '2026-12-18 09:15:37.465108+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (10, 10, 'B1010', '2028-01-22', 500, '2026-12-18 09:15:37.465431+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (11, 11, 'B1011', '2028-01-22', 500, '2026-12-18 09:15:37.465782+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (12, 12, 'B1012', '2028-01-22', 500, '2026-12-18 09:15:37.466097+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (13, 13, 'B1013', '2028-01-22', 500, '2026-12-18 09:15:37.46641+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (14, 14, 'B1014', '2028-01-22', 500, '2026-12-18 09:15:37.466754+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (15, 15, 'B1015', '2028-01-22', 500, '2026-12-18 09:15:37.467086+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (16, 16, 'B1016', '2028-01-22', 500, '2026-12-18 09:15:37.467603+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (17, 17, 'B1017', '2028-01-22', 500, '2026-12-18 09:15:37.468075+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (18, 18, 'B1018', '2028-01-22', 500, '2026-12-18 09:15:37.468474+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (19, 19, 'B1019', '2028-01-22', 500, '2026-12-18 09:15:37.468878+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (20, 20, 'B1020', '2028-01-22', 500, '2026-12-18 09:15:37.469357+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (21, 21, 'B1021', '2028-01-22', 500, '2026-12-18 09:15:37.469733+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (22, 22, 'B1022', '2028-01-22', 500, '2026-12-18 09:15:37.470097+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (23, 23, 'B1023', '2028-01-22', 500, '2026-12-18 09:15:37.470419+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (24, 24, 'B1024', '2028-01-22', 500, '2026-12-18 09:15:37.470769+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (25, 25, 'B1025', '2028-01-22', 500, '2026-12-18 09:15:37.471092+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (26, 26, 'B1026', '2028-01-22', 500, '2026-12-18 09:15:37.471495+05:30');
-INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (27, 27, 'B1027', '2028-01-22', 500, '2026-12-18 09:15:37.471892+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (1, 1, 'B1001', '2028-01-22', 500, '2026-12-18 12:23:22.344232+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (2, 2, 'B1002', '2028-01-22', 500, '2026-12-18 12:23:22.345805+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (3, 3, 'B1003', '2028-01-22', 500, '2026-12-18 12:23:22.346771+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (4, 4, 'B1004', '2028-01-22', 500, '2026-12-18 12:23:22.347422+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (5, 5, 'B1005', '2028-01-22', 500, '2026-12-18 12:23:22.348209+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (6, 6, 'B1006', '2028-01-22', 500, '2026-12-18 12:23:22.348857+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (7, 7, 'B1007', '2028-01-22', 500, '2026-12-18 12:23:22.349457+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (8, 8, 'B1008', '2028-01-22', 500, '2026-12-18 12:23:22.350225+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (9, 9, 'B1009', '2028-01-22', 500, '2026-12-18 12:23:22.35082+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (10, 10, 'B1010', '2028-01-22', 500, '2026-12-18 12:23:22.351313+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (11, 11, 'B1011', '2028-01-22', 500, '2026-12-18 12:23:22.35183+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (12, 12, 'B1012', '2028-01-22', 500, '2026-12-18 12:23:22.35228+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (13, 13, 'B1013', '2028-01-22', 500, '2026-12-18 12:23:22.352826+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (14, 14, 'B1014', '2028-01-22', 500, '2026-12-18 12:23:22.353384+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (15, 15, 'B1015', '2028-01-22', 500, '2026-12-18 12:23:22.354037+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (16, 16, 'B1016', '2028-01-22', 500, '2026-12-18 12:23:22.354657+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (17, 17, 'B1017', '2028-01-22', 500, '2026-12-18 12:23:22.355178+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (18, 18, 'B1018', '2028-01-22', 500, '2026-12-18 12:23:22.355666+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (19, 19, 'B1019', '2028-01-22', 500, '2026-12-18 12:23:22.356107+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (20, 20, 'B1020', '2028-01-22', 500, '2026-12-18 12:23:22.356903+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (21, 21, 'B1021', '2028-01-22', 500, '2026-12-18 12:23:22.357452+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (22, 22, 'B1022', '2028-01-22', 500, '2026-12-18 12:23:22.358014+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (23, 23, 'B1023', '2028-01-22', 500, '2026-12-18 12:23:22.358542+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (24, 24, 'B1024', '2028-01-22', 500, '2026-12-18 12:23:22.359037+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (25, 25, 'B1025', '2028-01-22', 500, '2026-12-18 12:23:22.35955+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (26, 26, 'B1026', '2028-01-22', 500, '2026-12-18 12:23:22.360005+05:30');
+INSERT INTO public.medicine_batches (id, medicine_id, batch_no, expiry, qty, received_at) OVERRIDING SYSTEM VALUE VALUES (27, 27, 'B1027', '2028-01-22', 500, '2026-12-18 12:23:22.360624+05:30');
 
 
 --
@@ -2463,22 +2426,22 @@ INSERT INTO public.procedure_catalog (id, dept_id, name, package_price, package_
 -- Data for Name: staff; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (1, 'admin', NULL, 'Hospital Admin', '9000000001', 'admin@shivashankara.in', '$2b$10$JmaG3LhdUGRCC7ZO7hFXH.gMTqGPz9YCV2FWaUsELjuw0jMNZaqG6', NULL, NULL, 'Administrator', NULL, NULL, true, '2026-12-18 09:15:37.437715+05:30');
-INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (2, 'doctor', 1, 'Dr. Shivashankar Rao', '9000000010', 'ortho1@shivashankara.in', '$2b$10$JmaG3LhdUGRCC7ZO7hFXH.gMTqGPz9YCV2FWaUsELjuw0jMNZaqG6', 'KMC-45120', 'MS (Ortho), FIJR', 'Chief Orthopaedic Surgeon', NULL, NULL, true, '2026-12-18 09:15:37.438564+05:30');
-INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (3, 'doctor', 1, 'Dr. Kiran Kumar', '9000000011', 'ortho2@shivashankara.in', '$2b$10$JmaG3LhdUGRCC7ZO7hFXH.gMTqGPz9YCV2FWaUsELjuw0jMNZaqG6', 'APMC-77881', 'DNB (Ortho)', 'Consultant – Arthroscopy & Sports', NULL, NULL, true, '2026-12-18 09:15:37.439323+05:30');
-INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (4, 'doctor', 2, 'Dr. Lakshmi Priya', '9000000020', 'ivf1@shivashankara.in', '$2b$10$JmaG3LhdUGRCC7ZO7hFXH.gMTqGPz9YCV2FWaUsELjuw0jMNZaqG6', 'APMC-66210', 'MS (OBG), FRM', 'Chief Fertility Specialist', NULL, NULL, true, '2026-12-18 09:15:37.439789+05:30');
-INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (5, 'doctor', 2, 'Dr. Swathi Reddy', '9000000021', 'ivf2@shivashankara.in', '$2b$10$JmaG3LhdUGRCC7ZO7hFXH.gMTqGPz9YCV2FWaUsELjuw0jMNZaqG6', 'TSMC-33201', 'DGO, DNB, Fellowship IVF', 'Consultant – Reproductive Medicine', NULL, NULL, true, '2026-12-18 09:15:37.44035+05:30');
-INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (6, 'doctor', 3, 'Dr. Ravi Teja', '9000000030', 'paed1@shivashankara.in', '$2b$10$JmaG3LhdUGRCC7ZO7hFXH.gMTqGPz9YCV2FWaUsELjuw0jMNZaqG6', 'APMC-55102', 'MD (Paed)', 'Consultant Paediatrician', NULL, NULL, true, '2026-12-18 09:15:37.44089+05:30');
-INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (7, 'receptionist', NULL, 'Anitha (Front Desk)', '9000000040', 'reception@shivashankara.in', '$2b$10$JmaG3LhdUGRCC7ZO7hFXH.gMTqGPz9YCV2FWaUsELjuw0jMNZaqG6', NULL, NULL, 'Front Office', NULL, NULL, true, '2026-12-18 09:15:37.441279+05:30');
-INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (8, 'receptionist', NULL, 'Suresh (Front Desk)', '9000000041', 'reception2@shivashankara.in', '$2b$10$JmaG3LhdUGRCC7ZO7hFXH.gMTqGPz9YCV2FWaUsELjuw0jMNZaqG6', NULL, NULL, 'Front Office', NULL, NULL, true, '2026-12-18 09:15:37.441549+05:30');
-INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (9, 'nurse', 1, 'Sr. Mary (Ortho Ward)', '9000000050', 'nurse.ortho@shivashankara.in', '$2b$10$JmaG3LhdUGRCC7ZO7hFXH.gMTqGPz9YCV2FWaUsELjuw0jMNZaqG6', NULL, 'BSc Nursing', 'Ward In-charge', NULL, NULL, true, '2026-12-18 09:15:37.44185+05:30');
-INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (10, 'nurse', 2, 'Sr. Padma (IVF)', '9000000051', 'nurse.ivf@shivashankara.in', '$2b$10$JmaG3LhdUGRCC7ZO7hFXH.gMTqGPz9YCV2FWaUsELjuw0jMNZaqG6', NULL, 'GNM', 'IVF Coordinator', NULL, NULL, true, '2026-12-18 09:15:37.442144+05:30');
-INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (11, 'nurse', 3, 'Sr. Kavya (Paeds)', '9000000052', 'nurse.paed@shivashankara.in', '$2b$10$JmaG3LhdUGRCC7ZO7hFXH.gMTqGPz9YCV2FWaUsELjuw0jMNZaqG6', NULL, 'BSc Nursing', 'Staff Nurse', NULL, NULL, true, '2026-12-18 09:15:37.442355+05:30');
-INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (12, 'lab_tech', NULL, 'Ramesh (Lab)', '9000000060', 'lab@shivashankara.in', '$2b$10$JmaG3LhdUGRCC7ZO7hFXH.gMTqGPz9YCV2FWaUsELjuw0jMNZaqG6', NULL, 'DMLT', 'Lab Technician', NULL, NULL, true, '2026-12-18 09:15:37.442539+05:30');
-INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (13, 'lab_tech', 2, 'Divya (Embryology)', '9000000061', 'embryo@shivashankara.in', '$2b$10$JmaG3LhdUGRCC7ZO7hFXH.gMTqGPz9YCV2FWaUsELjuw0jMNZaqG6', NULL, 'MSc Clinical Embryology', 'Embryologist', NULL, NULL, true, '2026-12-18 09:15:37.44281+05:30');
-INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (14, 'radiology_tech', NULL, 'Venkat (Radiology)', '9000000070', 'radiology@shivashankara.in', '$2b$10$JmaG3LhdUGRCC7ZO7hFXH.gMTqGPz9YCV2FWaUsELjuw0jMNZaqG6', NULL, 'BSc MIT', 'Radiographer', NULL, NULL, true, '2026-12-18 09:15:37.444008+05:30');
-INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (15, 'pharmacist', NULL, 'Prasad (Pharmacy)', '9000000080', 'pharmacy@shivashankara.in', '$2b$10$JmaG3LhdUGRCC7ZO7hFXH.gMTqGPz9YCV2FWaUsELjuw0jMNZaqG6', NULL, 'B.Pharm', 'Pharmacist', NULL, NULL, true, '2026-12-18 09:15:37.444495+05:30');
-INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (16, 'billing', NULL, 'Neelima (Accounts)', '9000000090', 'billing@shivashankara.in', '$2b$10$JmaG3LhdUGRCC7ZO7hFXH.gMTqGPz9YCV2FWaUsELjuw0jMNZaqG6', NULL, 'B.Com', 'Billing Executive', NULL, NULL, true, '2026-12-18 09:15:37.444765+05:30');
+INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (1, 'admin', NULL, 'Hospital Admin', '9000000001', 'admin@shivashankara.in', '$2b$10$OmUgzFRvcZ1Mh57iE9uhR.Q9PczhepBU6Xdc.byseDbALlb3oJk.6', NULL, NULL, 'Administrator', NULL, NULL, true, '2026-12-18 12:23:22.316153+05:30');
+INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (2, 'doctor', 1, 'Dr. Shivashankar Rao', '9000000010', 'ortho1@shivashankara.in', '$2b$10$OmUgzFRvcZ1Mh57iE9uhR.Q9PczhepBU6Xdc.byseDbALlb3oJk.6', 'KMC-45120', 'MS (Ortho), FIJR', 'Chief Orthopaedic Surgeon', NULL, NULL, true, '2026-12-18 12:23:22.317454+05:30');
+INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (3, 'doctor', 1, 'Dr. Kiran Kumar', '9000000011', 'ortho2@shivashankara.in', '$2b$10$OmUgzFRvcZ1Mh57iE9uhR.Q9PczhepBU6Xdc.byseDbALlb3oJk.6', 'APMC-77881', 'DNB (Ortho)', 'Consultant – Arthroscopy & Sports', NULL, NULL, true, '2026-12-18 12:23:22.319154+05:30');
+INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (4, 'doctor', 2, 'Dr. Lakshmi Priya', '9000000020', 'ivf1@shivashankara.in', '$2b$10$OmUgzFRvcZ1Mh57iE9uhR.Q9PczhepBU6Xdc.byseDbALlb3oJk.6', 'APMC-66210', 'MS (OBG), FRM', 'Chief Fertility Specialist', NULL, NULL, true, '2026-12-18 12:23:22.319967+05:30');
+INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (5, 'doctor', 2, 'Dr. Swathi Reddy', '9000000021', 'ivf2@shivashankara.in', '$2b$10$OmUgzFRvcZ1Mh57iE9uhR.Q9PczhepBU6Xdc.byseDbALlb3oJk.6', 'TSMC-33201', 'DGO, DNB, Fellowship IVF', 'Consultant – Reproductive Medicine', NULL, NULL, true, '2026-12-18 12:23:22.32073+05:30');
+INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (6, 'doctor', 3, 'Dr. Ravi Teja', '9000000030', 'paed1@shivashankara.in', '$2b$10$OmUgzFRvcZ1Mh57iE9uhR.Q9PczhepBU6Xdc.byseDbALlb3oJk.6', 'APMC-55102', 'MD (Paed)', 'Consultant Paediatrician', NULL, NULL, true, '2026-12-18 12:23:22.321452+05:30');
+INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (7, 'receptionist', NULL, 'Anitha (Front Desk)', '9000000040', 'reception@shivashankara.in', '$2b$10$OmUgzFRvcZ1Mh57iE9uhR.Q9PczhepBU6Xdc.byseDbALlb3oJk.6', NULL, NULL, 'Front Office', NULL, NULL, true, '2026-12-18 12:23:22.322161+05:30');
+INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (8, 'receptionist', NULL, 'Suresh (Front Desk)', '9000000041', 'reception2@shivashankara.in', '$2b$10$OmUgzFRvcZ1Mh57iE9uhR.Q9PczhepBU6Xdc.byseDbALlb3oJk.6', NULL, NULL, 'Front Office', NULL, NULL, true, '2026-12-18 12:23:22.322678+05:30');
+INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (9, 'nurse', 1, 'Sr. Mary (Ortho Ward)', '9000000050', 'nurse.ortho@shivashankara.in', '$2b$10$OmUgzFRvcZ1Mh57iE9uhR.Q9PczhepBU6Xdc.byseDbALlb3oJk.6', NULL, 'BSc Nursing', 'Ward In-charge', NULL, NULL, true, '2026-12-18 12:23:22.323093+05:30');
+INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (10, 'nurse', 2, 'Sr. Padma (IVF)', '9000000051', 'nurse.ivf@shivashankara.in', '$2b$10$OmUgzFRvcZ1Mh57iE9uhR.Q9PczhepBU6Xdc.byseDbALlb3oJk.6', NULL, 'GNM', 'IVF Coordinator', NULL, NULL, true, '2026-12-18 12:23:22.323597+05:30');
+INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (11, 'nurse', 3, 'Sr. Kavya (Paeds)', '9000000052', 'nurse.paed@shivashankara.in', '$2b$10$OmUgzFRvcZ1Mh57iE9uhR.Q9PczhepBU6Xdc.byseDbALlb3oJk.6', NULL, 'BSc Nursing', 'Staff Nurse', NULL, NULL, true, '2026-12-18 12:23:22.323969+05:30');
+INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (12, 'lab_tech', NULL, 'Ramesh (Lab)', '9000000060', 'lab@shivashankara.in', '$2b$10$OmUgzFRvcZ1Mh57iE9uhR.Q9PczhepBU6Xdc.byseDbALlb3oJk.6', NULL, 'DMLT', 'Lab Technician', NULL, NULL, true, '2026-12-18 12:23:22.324368+05:30');
+INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (13, 'lab_tech', 2, 'Divya (Embryology)', '9000000061', 'embryo@shivashankara.in', '$2b$10$OmUgzFRvcZ1Mh57iE9uhR.Q9PczhepBU6Xdc.byseDbALlb3oJk.6', NULL, 'MSc Clinical Embryology', 'Embryologist', NULL, NULL, true, '2026-12-18 12:23:22.324692+05:30');
+INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (14, 'radiology_tech', NULL, 'Venkat (Radiology)', '9000000070', 'radiology@shivashankara.in', '$2b$10$OmUgzFRvcZ1Mh57iE9uhR.Q9PczhepBU6Xdc.byseDbALlb3oJk.6', NULL, 'BSc MIT', 'Radiographer', NULL, NULL, true, '2026-12-18 12:23:22.324963+05:30');
+INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (15, 'pharmacist', NULL, 'Prasad (Pharmacy)', '9000000080', 'pharmacy@shivashankara.in', '$2b$10$OmUgzFRvcZ1Mh57iE9uhR.Q9PczhepBU6Xdc.byseDbALlb3oJk.6', NULL, 'B.Pharm', 'Pharmacist', NULL, NULL, true, '2026-12-18 12:23:22.325199+05:30');
+INSERT INTO public.staff (id, role, dept_id, full_name, phone, email, password_hash, reg_no, qualification, designation, consult_fee, photo_key, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (16, 'billing', NULL, 'Neelima (Accounts)', '9000000090', 'billing@shivashankara.in', '$2b$10$OmUgzFRvcZ1Mh57iE9uhR.Q9PczhepBU6Xdc.byseDbALlb3oJk.6', NULL, 'B.Com', 'Billing Executive', NULL, NULL, true, '2026-12-18 12:23:22.325436+05:30');
 
 
 --
@@ -2971,6 +2934,14 @@ ALTER TABLE ONLY public.encounter_events_202703
 
 ALTER TABLE ONLY public.encounters
     ADD CONSTRAINT encounters_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: id_counters id_counters_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.id_counters
+    ADD CONSTRAINT id_counters_pkey PRIMARY KEY (prefix);
 
 
 --
@@ -4071,6 +4042,14 @@ ALTER TABLE ONLY public.patients
 
 
 --
+-- Name: patients patients_reg_dept_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.patients
+    ADD CONSTRAINT patients_reg_dept_id_fkey FOREIGN KEY (reg_dept_id) REFERENCES public.departments(id);
+
+
+--
 -- Name: payments payments_bill_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4237,6 +4216,12 @@ ALTER TABLE ONLY public.token_counters
 ALTER TABLE ONLY public.wards
     ADD CONSTRAINT wards_dept_id_fkey FOREIGN KEY (dept_id) REFERENCES public.departments(id);
 
+
+--
+-- Name: id_counters; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.id_counters ENABLE ROW LEVEL SECURITY;
 
 --
 -- PostgreSQL database dump complete

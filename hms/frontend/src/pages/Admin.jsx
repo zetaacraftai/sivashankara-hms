@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, inr, fmtDT, ROLE_LABEL } from '../api.js';
-import { useLoad, useAction, Seg, Field, Modal, Empty, Icon, DeptTag } from '../components/ui.jsx';
+import { useLoad, useAction, Seg, Field, Modal, Empty, Icon, DeptTag, Select } from '../components/ui.jsx';
 
 function StaffForm({ s, depts, onClose, onSaved }) {
   const [f, setF] = useState(s || { role: 'doctor' });
@@ -15,8 +15,8 @@ function StaffForm({ s, depts, onClose, onSaved }) {
     <Modal title={s ? `Edit ${s.full_name}` : 'New staff account'} onClose={onClose} footer={<button className="btn primary" disabled={busy} onClick={save}>Save</button>}>
       <div className="stack">
         <div className="grid-2">
-          <Field label="Role"><select className="input" value={f.role} onChange={set('role')}>{Object.entries(ROLE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-          <Field label="Department"><select className="input" value={f.dept_id || ''} onChange={set('dept_id')}><option value="">Hospital-wide</option>{depts?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
+          <Field label="Role"><Select value={f.role} onChange={set('role')}>{Object.entries(ROLE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
+          <Field label="Department"><Select value={f.dept_id || ''} onChange={set('dept_id')}><option value="">Hospital-wide</option>{depts?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></Field>
         </div>
         <Field label="Full name"><input className="input" value={f.full_name || ''} onChange={set('full_name')} /></Field>
         <div className="grid-2">

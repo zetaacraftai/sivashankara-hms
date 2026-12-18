@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, inr, fmtDT, fmtDate, ageOf, deptCls } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { useLoad, useSocket, useAction, Journey, Empty, Field, Seg, StageTag, DeptTag, SearchBox } from '../components/ui.jsx';
+import { useLoad, useSocket, useAction, useConfirm, Journey, Empty, Field, Seg, Tabs, DeptTabs, StageTag, DeptTag, SearchBox, Select, Icon } from '../components/ui.jsx';
+import { RxPrintModal } from '../components/RxPrint.jsx';
 import { Vitals, InvestigationPicker, RxEditor, Results } from '../components/Clinical.jsx';
 import BillModal from '../components/BillModal.jsx';
 
@@ -63,11 +64,11 @@ function Procedures({ enc, reload, role }) {
       {role === 'doctor' && !['discharged', 'referred'].includes(enc.stage) && (
         <div className="panel panel-b stack">
           <h3>Register a procedure</h3>
-          <Field label="Procedure / package"><select className="input" value={f.catalog_id || ''} onChange={(e) => setF({ ...f, catalog_id: e.target.value })}>
-            <option value="">Choose…</option>{cat?.map((c) => <option key={c.id} value={c.id}>{c.name} — {inr(c.package_price)}</option>)}</select></Field>
+          <Field label="Procedure / package"><Select value={f.catalog_id || ''} onChange={(e) => setF({ ...f, catalog_id: e.target.value })}>
+            <option value="">Choose…</option>{cat?.map((c) => <option key={c.id} value={c.id}>{c.name} — {inr(c.package_price)}</option>)}</Select></Field>
           <div className="grid-3">
             <Field label="Scheduled"><input className="input" type="datetime-local" value={f.scheduled_at || ''} onChange={(e) => setF({ ...f, scheduled_at: e.target.value })} /></Field>
-            <Field label="Anaesthesia"><select className="input" value={f.anaesthesia || ''} onChange={(e) => setF({ ...f, anaesthesia: e.target.value })}><option value="">—</option>{['Spinal', 'General', 'Regional block', 'Local', 'Sedation'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+            <Field label="Anaesthesia"><Select value={f.anaesthesia || ''} onChange={(e) => setF({ ...f, anaesthesia: e.target.value })}><option value="">—</option>{['Spinal', 'General', 'Regional block', 'Local', 'Sedation'].map((x) => <option key={x}>{x}</option>)}</Select></Field>
             <Field label="Anaesthetist"><input className="input" value={f.anaesthetist || ''} onChange={(e) => setF({ ...f, anaesthetist: e.target.value })} /></Field>
           </div>
           <button className="btn primary" style={{ justifySelf: 'start' }} disabled={!f.catalog_id || busy} onClick={register}>Register procedure</button>
@@ -92,15 +93,17 @@ function Tests({ enc, reload, role }) {
 
 function Medicines({ enc, reload, role }) {
   const [rx, setRx] = useState({ items: [] });
+  const [printId, setPrintId] = useState(null);
   const [run, busy] = useAction();
   const save = async () => { if (await run(() => api.post(`/encounters/${enc.id}/prescriptions`, rx), 'Sent to pharmacy')) { setRx({ items: [] }); reload(); } };
   return (
     <div className="stack">
       {enc.prescriptions.map((p) => (
-        <div key={p.id} className="panel panel-b"><div className="spread"><b>{fmtDT(p.created_at)}</b><span className={`tag ${p.dispensed ? 'ok' : 'warn'}`}>{p.dispensed ? 'Dispensed' : 'At pharmacy'}</span></div>
+        <div key={p.id} className="panel panel-b"><div className="spread"><b>{fmtDT(p.created_at)}</b><div className="row"><span className={`tag ${p.dispensed ? 'ok' : 'warn'}`}>{p.dispensed ? 'Dispensed' : 'At pharmacy'}</span><button className="btn sm ghost" onClick={() => setPrintId(p.id)}><Icon name="print" />Print</button></div></div>
           <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{(p.items || []).map((i) => <li key={i.id}>{i.drug_text} — {i.frequency} × {i.duration_days} d · qty {i.qty}</li>)}</ul></div>))}
       {role === 'doctor' && <div className="panel panel-b stack"><h3>New medication order</h3><RxEditor value={rx} onChange={setRx} />
-        {rx.items.length > 0 && <button className="btn primary" style={{ justifySelf: 'start' }} disabled={busy} onClick={save}>Send to pharmacy</button>}</div>}
+        {rx.items.length > 0 && <button className="btn primary" style={{ justifySelf: 'start' }} disabled={busy} onClick={save}>Save & send to pharmacy</button>}</div>}
+      {printId && <RxPrintModal id={printId} onClose={() => setPrintId(null)} />}
     </div>
   );
 }
@@ -110,10 +113,14 @@ function Discharge({ enc, reload, role }) {
   const [d, setD] = useState({ type: 'home' });
   const [bill, setBill] = useState(null);
   const [run, busy] = useAction();
+  const confirm = useConfirm();
   const done = ['discharged', 'referred'].includes(enc.stage);
   const ipBill = enc.bills.find((b) => b.kind === 'IP');
   const go = async () => {
-    if (!confirm(d.type === 'referred' ? `Refer to ${d.referred_to}?` : 'Discharge this patient? Bed charges will be posted and the bill finalised.')) return;
+    const ok = await confirm(d.type === 'referred'
+      ? { title: `Refer ${enc.full_name} to ${d.referred_to || 'a higher centre'}?`, body: 'The admission will be closed as referred and the bed released.', confirmText: 'Refer patient' }
+      : { title: `Discharge ${enc.full_name}?`, body: 'Bed charges will be posted and the bill finalised. The bed is released for cleaning.', confirmText: 'Discharge' });
+    if (!ok) return;
     if (await run(() => api.post(`/encounters/${enc.id}/discharge`, d), d.type === 'referred' ? 'Referred' : 'Discharged')) reload();
   };
   return (
@@ -143,6 +150,8 @@ export default function Inpatients() {
   const nav = useNavigate();
   const [mine, setMine] = useState(user.role === 'doctor');
   const [q, setQ] = useState('');
+  const [dept, setDept] = useState('');
+  const [depts] = useLoad(() => api.get('/admin/departments'));
   const [list, reloadList] = useLoad(() => api.get(`/encounters?kind=IP&active=1${mine ? `&doctor_id=${user.id}` : user.role === 'nurse' && user.dept_id ? `&dept_id=${user.dept_id}` : ''}`), [mine]);
   const [enc, setEnc] = useState(null);
   const [tab, setTab] = useState('notes');
@@ -150,7 +159,8 @@ export default function Inpatients() {
   useEffect(() => { setEnc(null); load(); }, [id]); // eslint-disable-line
   useSocket(['beds:changed', 'encounter:note', 'ot:changed'], () => { reloadList(); load(); });
   const reload = () => { load(); reloadList(); };
-  const rows = (list || []).filter((r) => !q || (r.full_name + r.uhid + (r.bed_no || '')).toLowerCase().includes(q.toLowerCase()));
+  const rows = (list || []).filter((r) => (!dept || String(r.dept_id) === dept) && (!q || (r.full_name + r.uhid + (r.bed_no || '')).toLowerCase().includes(q.toLowerCase())));
+  const byDept = (list || []).reduce((m, r) => ({ ...m, [r.dept_id]: (m[r.dept_id] || 0) + 1 }), {});
 
   return (
     <div>
@@ -158,12 +168,12 @@ export default function Inpatients() {
         <div><h1>In-patients</h1><p>{list?.length ?? 0} currently admitted</p></div>
         {user.role === 'doctor' && <Seg value={mine ? 'mine' : 'all'} onChange={(v) => setMine(v === 'mine')} options={[['mine', 'My patients'], ['all', 'All']]} />}
       </div>
+      <div className="tab-stack"><DeptTabs depts={depts} value={dept} onChange={setDept} counts={byDept} /></div>
       <div className="split">
         <section className="panel sticky-col">
           <div className="panel-b"><SearchBox value={q} onChange={setQ} placeholder="Name, UHID or bed" /></div>
           {!rows.length ? <Empty title="No admitted patients" /> : rows.map((r) => (
-            <button key={r.id} onClick={() => nav(`/ip/${r.id}`)} className={`panel-b row ${deptCls(r.dept_code)}`}
-              style={{ width: '100%', border: 0, borderTop: '1px solid var(--line-2)', textAlign: 'left', cursor: 'pointer', background: String(r.id) === id ? 'var(--accent-tint)' : '#fff', boxShadow: 'inset 3px 0 0 var(--d)' }}>
+            <button key={r.id} onClick={() => nav(`/ip/${r.id}`)} className={`qrow as-btn edge ${deptCls(r.dept_code)} ${String(r.id) === id ? 'is-sel' : ''}`}>
               <div className="grow"><b>{r.full_name}</b>{r.is_emergency && <span className="tag danger" style={{ marginLeft: 6 }}>ER</span>}
                 <div className="small muted">{r.bed_no ? `${r.ward} ${r.bed_no}` : 'No bed yet'} · day {Math.max(1, Math.ceil((Date.now() - new Date(r.admitted_at)) / 86400000))} · {r.doctor || 'unassigned'}</div></div>
               <StageTag stage={r.stage} />
@@ -181,7 +191,7 @@ export default function Inpatients() {
                 </div>
                 <Journey kind="IP" stage={enc.stage} dept={enc.dept_code} />
               </div>
-              <Seg value={tab} onChange={setTab} options={[['notes', 'IP notes'], ['proc', 'Procedures'], ['tests', 'Investigations'], ['meds', 'Medicines'], ['dis', 'Bill & discharge']]} />
+              <Tabs value={tab} onChange={setTab} options={[['notes', 'IP notes', enc.notes.length], ['proc', 'Procedures', enc.procedures.length], ['tests', 'Investigations', enc.orders.length], ['meds', 'Medicines', enc.prescriptions.length], ['dis', 'Bill & discharge']]} />
               {tab === 'notes' && <Notes enc={enc} reload={reload} role={user.role} />}
               {tab === 'proc' && <Procedures enc={enc} reload={reload} role={user.role === 'admin' ? 'doctor' : user.role} />}
               {tab === 'tests' && <Tests enc={enc} reload={reload} role={user.role} />}

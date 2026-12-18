@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { Children, createContext, isValidElement, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { getSocket, STAGE_LABEL, deptCls } from '../api.js';
 
 // ---------- Icons (inline, stroke) ----------
@@ -26,6 +27,11 @@ const P = {
   logout: 'M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M10 17l5-5-5-5M15 12H3',
   check: 'M5 12l5 5L20 7',
   phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2',
+  chev: 'M6 9l6 6 6-6',
+  print: 'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z',
+  rx: 'M5 3v14M5 3h6a4 4 0 010 8H5M9 11l9 10M18 13l-6 8',
+  alert: 'M12 3l10 18H2zM12 10v5M12 18v.5',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
 };
 export function Icon({ name, ...p }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d={P[name]} /></svg>;
@@ -147,3 +153,117 @@ export function SearchBox({ value, onChange, placeholder, autoFocus }) {
     </div>
   );
 }
+
+// ---------- Select: a styled dropdown that takes <option> children like a native <select> ----------
+const textOf = (c) => Array.isArray(c) ? c.map(textOf).join('') : c == null || c === false ? '' : isValidElement(c) ? textOf(c.props.children) : String(c);
+function optionsOf(children) {
+  const out = [];
+  Children.toArray(children).forEach((el) => {
+    if (!isValidElement(el)) return;
+    if (el.type === 'option') out.push({ value: String(el.props.value ?? textOf(el.props.children)), label: textOf(el.props.children), disabled: el.props.disabled });
+    else if (el.props?.children) out.push(...optionsOf(el.props.children));
+  });
+  return out;
+}
+export function Select({ value, onChange, children, style, className = '', disabled, ...rest }) {
+  const opts = optionsOf(children);
+  const v = value == null ? '' : String(value);
+  const cur = opts.find((o) => o.value === v) || opts[0];
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(0);
+  const [pos, setPos] = useState(null);
+  const btn = useRef(null), list = useRef(null);
+  const place = () => {
+    const r = btn.current.getBoundingClientRect();
+    const below = window.innerHeight - r.bottom, h = Math.min(300, opts.length * 38 + 12);
+    setPos({ left: r.left, width: Math.max(r.width, 190), top: below > h + 8 || below > r.top ? r.bottom + 6 : r.top - h - 6 });
+  };
+  useLayoutEffect(() => { if (open) { place(); setHi(Math.max(0, opts.findIndex((o) => o.value === v))); } }, [open]); // eslint-disable-line
+  useEffect(() => {
+    if (!open) return;
+    const off = (e) => { if (!list.current?.contains(e.target) && !btn.current?.contains(e.target)) setOpen(false); };
+    const scr = (e) => { if (!list.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', off); window.addEventListener('scroll', scr, true); window.addEventListener('resize', scr);
+    return () => { document.removeEventListener('mousedown', off); window.removeEventListener('scroll', scr, true); window.removeEventListener('resize', scr); };
+  }, [open]);
+  useEffect(() => { if (open) list.current?.querySelector('[data-hi="1"]')?.scrollIntoView({ block: 'nearest' }); }, [hi, open]);
+  const pick = (o) => { if (o.disabled) return; setOpen(false); btn.current?.focus(); if (o.value !== v) onChange?.({ target: { value: o.value } }); };
+  const key = (e) => {
+    if (['ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); if (!open) return setOpen(true); setHi((h) => (h + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open ? pick(opts[hi]) : setOpen(true); }
+    else if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); }
+    else if (e.key.length === 1) { const i = opts.findIndex((o) => o.label.toLowerCase().startsWith(e.key.toLowerCase())); if (i >= 0) { setHi(i); if (!open) pick(opts[i]); } }
+  };
+  return (
+    <>
+      <button type="button" ref={btn} className={`input select ${open ? 'open' : ''} ${className}`} style={style} disabled={disabled}
+        aria-haspopup="listbox" aria-expanded={open} aria-label={rest['aria-label']} onClick={() => setOpen(!open)} onKeyDown={key}>
+        <span className={`grow ${!cur || cur.value === '' ? 'ph' : ''}`}>{cur?.label || ''}</span><Icon name="chev" />
+      </button>
+      {open && pos && createPortal(
+        <div ref={list} className="select-list" role="listbox" style={{ left: pos.left, top: pos.top, width: pos.width }}>
+          {opts.map((o, i) => (
+            <div key={o.value + i} role="option" aria-selected={o.value === v} data-hi={i === hi ? '1' : '0'}
+              className={`${o.value === v ? 'on' : ''} ${i === hi ? 'hi' : ''} ${o.disabled ? 'dis' : ''}`}
+              onMouseEnter={() => setHi(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(o)}>
+              <span className="grow">{o.label}</span>{o.value === v && <Icon name="check" />}
+            </div>))}
+        </div>, document.body)}
+    </>
+  );
+}
+
+// ---------- Choice: pill buttons for short lists (gender, language, blood group…) ----------
+export function Choice({ value, onChange, options, cls = '' }) {
+  return <div className={`choice ${cls}`} role="radiogroup">{options.map(([v, l, extra]) =>
+    <button key={v} type="button" role="radio" aria-checked={String(value) === String(v)} className={`${String(value) === String(v) ? 'on' : ''} ${extra || ''}`}
+      onClick={() => onChange(v)}>{l}</button>)}</div>;
+}
+
+// ---------- Tabs with counts (data views) ----------
+export function Tabs({ value, onChange, options }) {
+  return <div className="tabs" role="tablist">{options.map(([v, l, n, dept]) =>
+    <button key={v} type="button" role="tab" aria-selected={value === v} className={`${value === v ? 'on' : ''} ${dept ? deptCls(dept) : ''}`} onClick={() => onChange(v)}>
+      {dept && <i className="tab-dot" />}{l}{n != null && <span className="tab-n">{n}</span>}</button>)}</div>;
+}
+/** Department tabs: All · Ortho · IVF · Paediatrics (with counts if given) */
+export function DeptTabs({ depts, value, onChange, counts }) {
+  const opts = [['', 'All departments', counts ? Object.values(counts).reduce((a, b) => a + b, 0) : undefined],
+    ...(depts || []).filter((d) => d.is_active !== false).map((d) => [String(d.id), d.name, counts ? counts[d.id] || 0 : undefined, d.code])];
+  return <Tabs value={String(value || '')} onChange={onChange} options={opts} />;
+}
+
+// ---------- In-app confirmation (replaces the browser's confirm / alert boxes) ----------
+const ConfirmCtx = createContext(async () => false);
+export function ConfirmProvider({ children }) {
+  const [ask, setAsk] = useState(null);
+  const confirm = useCallback((o) => new Promise((resolve) => setAsk({ ...(typeof o === 'string' ? { title: o } : o), resolve })), []);
+  const done = (ok) => { ask?.resolve(ok); setAsk(null); };
+  useEffect(() => {
+    const n = (e) => confirm({ ...e.detail, notice: true });
+    window.addEventListener('hms:notice', n); return () => window.removeEventListener('hms:notice', n);
+  }, [confirm]);
+  useEffect(() => {
+    if (!ask) return;
+    const k = (e) => { if (e.key === 'Escape') done(false); if (e.key === 'Enter') done(true); };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }); // eslint-disable-line
+  return (
+    <ConfirmCtx.Provider value={confirm}>
+      {children}
+      {ask && (
+        <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && done(false)}>
+          <div className={`confirm ${ask.danger ? 'is-danger' : ''}`} role="alertdialog" aria-modal="true" aria-label={ask.title}>
+            <div className="confirm-icon"><Icon name={ask.danger ? 'alert' : ask.icon || 'check'} /></div>
+            <h2>{ask.title}</h2>
+            {ask.body && <p>{ask.body}</p>}
+            <div className="confirm-f">
+              {!ask.notice && <button className="btn" onClick={() => done(false)}>{ask.cancelText || 'Go back'}</button>}
+              <button className={`btn ${ask.danger ? 'btn-danger' : 'primary'}`} autoFocus onClick={() => done(true)}>{ask.confirmText || (ask.notice ? 'OK' : 'Confirm')}</button>
+            </div>
+          </div>
+        </div>)}
+    </ConfirmCtx.Provider>
+  );
+}
+export const useConfirm = () => useContext(ConfirmCtx);

@@ -1,14 +1,15 @@
 import { Router } from 'express';
-import { db, tx, auth, bad, notFound, need, uhidFor, audit, toRupees } from '../core.js';
+import { db, tx, auth, bad, notFound, need, audit, toRupees } from '../core.js';
+import { nextUhid, UHID_RE } from '../services/ids.js';
 
 const r = Router();
-const COLS = 'id,uhid,full_name,gender,dob,phone,alt_phone,email,address,city,blood_group,allergies,preferred_lang,created_at';
+const COLS = 'id,uhid,full_name,gender,dob,phone,alt_phone,email,address,city,blood_group,allergies,preferred_lang,reg_dept_id,created_at';
 
-/** Resolve "SSH26-000123", "123" (id) or a 10-digit phone to one patient. */
+/** Resolve "OR0000123", "123" (id) or a 10-digit phone to one patient. */
 export async function findPatient(key, c) {
   const k = String(key).trim().toUpperCase();
   let p;
-  if (/^SSH/.test(k)) p = await db.one(`SELECT ${COLS} FROM patients WHERE uhid=$1`, [k], c);
+  if (UHID_RE.test(k)) p = await db.one(`SELECT ${COLS} FROM patients WHERE uhid=$1`, [k], c);
   else if (/^\d{10}$/.test(k)) p = await db.one(`SELECT ${COLS} FROM patients WHERE phone=$1 ORDER BY id DESC LIMIT 1`, [k], c);
   else if (/^\d+$/.test(k)) p = await db.one(`SELECT ${COLS} FROM patients WHERE id=$1`, [k], c);
   if (!p) throw notFound('No patient with that ID');
@@ -21,11 +22,12 @@ async function insertPatient(c, b, staffId) {
   if (phone.length !== 10) throw bad('Phone must be 10 digits');
   let dob = b.dob || null;
   if (!dob && b.age) dob = `${new Date().getFullYear() - Number(b.age)}-01-01`;
-  const n = await db.one(`SELECT nextval('uhid_seq') AS n`, [], c);
-  return db.one(`INSERT INTO patients(uhid,full_name,gender,dob,phone,alt_phone,email,address,city,blood_group,allergies,preferred_lang,created_by)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING ${COLS}`,
-    [uhidFor(n.n), b.full_name.trim(), b.gender, dob, phone, b.alt_phone || null, b.email || null, b.address || null,
-     b.city || null, b.blood_group || null, b.allergies || null, b.preferred_lang || 'te', staffId], c);
+  const uhid = await nextUhid(c, b.dept_id);
+  const dept = b.dept_id || (await db.one(`SELECT id FROM departments WHERE id_prefix=$1`, [uhid.slice(0, 2)], c))?.id || null;
+  return db.one(`INSERT INTO patients(uhid,full_name,gender,dob,phone,alt_phone,email,address,city,blood_group,allergies,preferred_lang,created_by,reg_dept_id)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING ${COLS}`,
+    [uhid, b.full_name.trim(), b.gender, dob, phone, b.alt_phone || null, b.email || null, b.address || null,
+     b.city || null, b.blood_group || null, b.allergies || null, b.preferred_lang || 'te', staffId, dept], c);
 }
 
 // Search: UHID, phone, or name prefix
@@ -41,10 +43,11 @@ r.get('/', auth(), async (req, res) => {
 // Register (optionally with IVF couple: partner may be omitted)
 r.post('/', auth('receptionist', 'doctor', 'nurse'), async (req, res) => {
   const out = await tx(async (c) => {
+    if (req.body.couple && !req.body.dept_id) req.body.dept_id = (await db.one(`SELECT id FROM departments WHERE code='IVF'`, [], c))?.id;
     const patient = await insertPatient(c, req.body, req.user.sub);
     let couple = null;
     if (req.body.couple) {
-      const partner = req.body.couple.partner?.full_name ? await insertPatient(c, { phone: patient.phone, preferred_lang: patient.preferred_lang, city: patient.city, address: patient.address,
+      const partner = req.body.couple.partner?.full_name ? await insertPatient(c, { dept_id: patient.reg_dept_id, phone: patient.phone, preferred_lang: patient.preferred_lang, city: patient.city, address: patient.address,
         gender: patient.gender === 'F' ? 'M' : 'F', ...req.body.couple.partner }, req.user.sub) : null;
       const female = patient.gender === 'F' ? patient : partner?.gender === 'F' ? partner : null;
       const male   = patient.gender === 'M' ? patient : partner?.gender === 'M' ? partner : null;
@@ -91,7 +94,7 @@ export async function patientHistory(patient) {
         c.name, c.code, c.ref_range FROM investigation_orders o JOIN investigation_catalog c ON c.id=o.item_id
       WHERE o.patient_id=$1 ORDER BY o.ordered_at DESC LIMIT 300`, [id]),
     db.many(`SELECT p.id,p.encounter_id,p.advice,p.follow_up_on,p.dispensed,p.created_at,s.full_name AS doctor,
-        COALESCE(json_agg(json_build_object('drug',i.drug_text,'dose',i.dose,'frequency',i.frequency,'days',i.duration_days,
+        COALESCE(json_agg(json_build_object('medicine_id',i.medicine_id,'drug',i.drug_text,'dose',i.dose,'frequency',i.frequency,'days',i.duration_days,
           'instructions',i.instructions,'qty',i.qty) ORDER BY i.id) FILTER (WHERE i.id IS NOT NULL),'[]') AS items
       FROM prescriptions p JOIN staff s ON s.id=p.prescribed_by LEFT JOIN prescription_items i ON i.prescription_id=p.id
       WHERE p.patient_id=$1 GROUP BY p.id,s.full_name ORDER BY p.created_at DESC LIMIT 100`, [id]),

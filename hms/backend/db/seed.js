@@ -16,7 +16,8 @@ const depts = [
   ['PAED',  'Paediatrics', 'పిల్లల వైద్యం', '#8B5CF6', P(400)],
 ];
 const D = {};
-for (const d of depts) D[d[0]] = (await q('INSERT INTO departments(code,name,name_te,theme_color,consult_fee) VALUES ($1,$2,$3,$4,$5) RETURNING id', d)).rows[0].id;
+const PREFIX = { ORTHO: 'OR', IVF: 'IV', PAED: 'PD' };
+for (const d of depts) D[d[0]] = (await q('INSERT INTO departments(code,name,name_te,theme_color,consult_fee,id_prefix) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [...d, PREFIX[d[0]] || d[0].slice(0, 2)])).rows[0].id;
 
 const staff = [
   ['admin', null, 'Hospital Admin', '9000000001', 'admin@shivashankara.in', null, null, 'Administrator'],

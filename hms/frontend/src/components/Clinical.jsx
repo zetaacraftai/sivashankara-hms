@@ -1,7 +1,7 @@
 // Reusable clinical inputs: vitals, investigation picker, prescription editor, results view
 import { useEffect, useMemo, useState } from 'react';
 import { api, inr, fmtDT, openFile } from '../api.js';
-import { Field, Icon, useLoad } from './ui.jsx';
+import { Field, Icon, useLoad, Select } from './ui.jsx';
 
 export function Vitals({ value, onChange }) {
   const set = (k) => (e) => onChange({ ...value, [k]: e.target.value });
@@ -61,12 +61,12 @@ function MedInput({ row, onPick }) {
   }, [q, show]);
   return (
     <div style={{ position: 'relative' }}>
-      <input className="input" placeholder="Medicine" value={q} onFocus={() => setShow(true)} onBlur={() => setTimeout(() => setShow(false), 150)}
+      <input className="input" placeholder="Medicine name — type 2 letters to search stock" value={q} onFocus={() => setShow(true)} onBlur={() => setTimeout(() => setShow(false), 150)}
         onChange={(e) => { setQ(e.target.value); onPick({ drug_text: e.target.value, medicine_id: null }); }} />
       {show && opts.length > 0 && (
-        <div className="panel" style={{ position: 'absolute', zIndex: 10, top: '100%', left: 0, right: 0, maxHeight: 220, overflow: 'auto', boxShadow: 'var(--shadow)' }}>
+        <div className="med-list">
           {opts.map((m) => (
-            <button key={m.id} type="button" className="panel-b" style={{ display: 'block', width: '100%', textAlign: 'left', border: 0, background: '#fff', cursor: 'pointer', padding: '8px 12px' }}
+            <button key={m.id} type="button"
               onMouseDown={() => { onPick({ drug_text: `${m.name} ${m.strength || ''}`.trim(), medicine_id: m.id }); setShow(false); }}>
               <b>{m.name}</b> {m.strength} <span className="small muted">{m.form} · stock {m.stock} · {inr(m.unit_price)}</span>
             </button>))}
@@ -85,26 +85,29 @@ export function RxEditor({ value, onChange }) {
   };
   return (
     <div className="stack">
+      {items.length === 0 && <p className="small muted">No medicines yet. Add the first one below.</p>}
       {items.map((r, i) => (
-        <div key={i} className="panel panel-b stack" style={{ padding: 12 }}>
-          <div className="row"><div className="grow"><MedInput row={r} onPick={(p) => setItem(i, p)} /></div>
-            <button type="button" className="btn ghost sm" aria-label="Remove" onClick={() => onChange({ ...value, items: items.filter((_, k) => k !== i) })}><Icon name="x" /></button></div>
-          <div className="row wrap">
-            <div className="chip-pick">{FREQ.map((f) => <button key={f} type="button" className={r.frequency === f ? 'on' : ''} onClick={() => setItem(i, { frequency: f })}>{f}</button>)}</div>
-            <input className="input" style={{ width: 70 }} type="number" min="1" value={r.duration_days} onChange={(e) => setItem(i, { duration_days: e.target.value })} aria-label="Days" />
-            <span className="small muted">days</span>
-            <select className="input" style={{ width: 130 }} value={r.instructions} onChange={(e) => setItem(i, { instructions: e.target.value })}>
-              {['After food', 'Before food', 'At bedtime', 'Empty stomach', 'Apply locally', 'Subcutaneous'].map((x) => <option key={x}>{x}</option>)}</select>
-            <input className="input" style={{ width: 70 }} type="number" min="1" value={r.qty} onChange={(e) => setItem(i, { qty: e.target.value })} aria-label="Quantity" />
-            <span className="small muted">qty</span>
+        <div key={i} className="rx-row">
+          <span className="rx-n">{i + 1}</span>
+          <div className="rx-main">
+            <div className="row"><div className="grow"><MedInput row={r} onPick={(p) => setItem(i, p)} /></div>
+              <input className="input" style={{ width: 120 }} placeholder="Dose (e.g. 1 tab)" value={r.dose || ''} onChange={(e) => setItem(i, { dose: e.target.value })} aria-label="Dose" />
+              <button type="button" className="btn ghost sm" aria-label="Remove medicine" onClick={() => onChange({ ...value, items: items.filter((_, k) => k !== i) })}><Icon name="x" /></button></div>
+            <div className="row wrap rx-opts">
+              <div className="chip-pick">{FREQ.map((f) => <button key={f} type="button" className={r.frequency === f ? 'on' : ''} onClick={() => setItem(i, { frequency: f })}>{f}</button>)}</div>
+              <label className="rx-mini"><input className="input" type="number" min="1" value={r.duration_days} onChange={(e) => setItem(i, { duration_days: e.target.value })} aria-label="Days" /><span>days</span></label>
+              <Select style={{ width: 150 }} value={r.instructions} onChange={(e) => setItem(i, { instructions: e.target.value })} aria-label="When to take">
+                {['After food', 'Before food', 'At bedtime', 'Empty stomach', 'Apply locally', 'Subcutaneous'].map((x) => <option key={x}>{x}</option>)}</Select>
+              <label className="rx-mini"><input className="input" type="number" min="1" value={r.qty} onChange={(e) => setItem(i, { qty: e.target.value })} aria-label="Quantity" /><span>qty</span></label>
+            </div>
           </div>
         </div>
       ))}
-      <button type="button" className="btn sm" style={{ justifySelf: 'start' }} onClick={() => onChange({ ...value, items: [...items, blank()] })}><Icon name="plus" />Add medicine</button>
+      <button type="button" className="btn sm rx-add" onClick={() => onChange({ ...value, items: [...items, blank()] })}><Icon name="plus" />Add medicine</button>
       {items.length > 0 && (
         <div className="grid-2">
           <Field label="Advice"><input className="input" value={value.advice || ''} onChange={(e) => onChange({ ...value, advice: e.target.value })} placeholder="e.g. ice packs, avoid squatting" /></Field>
-          <Field label="Follow-up on"><input className="input" type="date" value={value.follow_up_on || ''} onChange={(e) => onChange({ ...value, follow_up_on: e.target.value })} /></Field>
+          <Field label="Review on"><input className="input" type="date" value={value.follow_up_on || ''} onChange={(e) => onChange({ ...value, follow_up_on: e.target.value })} /></Field>
         </div>
       )}
     </div>

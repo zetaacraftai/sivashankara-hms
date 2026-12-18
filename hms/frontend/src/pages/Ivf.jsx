@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api, fmtDate, ageOf } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { useLoad, useAction, Empty, Seg, Field, Modal, SearchBox, Icon } from '../components/ui.jsx';
+import { useLoad, useAction, Empty, Seg, Field, Modal, SearchBox, Icon, Select } from '../components/ui.jsx';
 
 const STEPS = [['planned', 'Planned'], ['stimulation', 'Stimulation'], ['trigger', 'Trigger'], ['opu', 'Egg pick-up'], ['fertilization', 'Fertilisation'],
   ['culture', 'Culture'], ['transfer', 'Transfer'], ['luteal', 'Luteal support'], ['beta_hcg', 'Beta hCG'], ['completed', 'Outcome']];
@@ -24,8 +24,8 @@ function Cycle({ y, reload, canEdit }) {
       <div className="panel-h">
         <div><h3>Cycle {y.cycle_no} · {y.protocol || 'protocol not set'}</h3><div className="small muted">{y.doctor} · LMP {fmtDate(y.lmp) || '—'}{y.outcome ? ` · outcome: ${y.outcome}` : ''}</div></div>
         {canEdit && y.status !== 'completed' && y.status !== 'cancelled' && (
-          <select className="input" style={{ width: 170 }} value={y.status} onChange={(e) => patch({ status: e.target.value })} aria-label="Cycle stage">
-            {STEPS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}<option value="cancelled">Cancelled</option></select>)}
+          <Select style={{ width: 170 }} value={y.status} onChange={(e) => patch({ status: e.target.value })} aria-label="Cycle stage">
+            {STEPS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}<option value="cancelled">Cancelled</option></Select>)}
       </div>
       <div className="panel-b stack">
         <CycleRail status={y.status} />
@@ -34,14 +34,14 @@ function Cycle({ y, reload, canEdit }) {
             <td className="small">{e.data && Object.entries(e.data).map(([k, v]) => `${k.replace('_', ' ')}: ${Array.isArray(v) ? v.join(', ') : v}`).join(' · ')}</td></tr>)}</tbody></table>}
         {y.embryos.length > 0 && <table className="table"><thead><tr><th>Embryo</th><th>Day</th><th>Grade</th><th>Status</th><th>Storage</th></tr></thead>
           <tbody>{y.embryos.map((e) => <tr key={e.id}><td>#{e.embryo_no}</td><td>D{e.day}</td><td>{e.grade}</td>
-            <td>{canEdit ? <select className="input" style={{ width: 130 }} value={e.status} onChange={(x) => run(() => api.patch(`/ivf/embryos/${e.id}`, { status: x.target.value })).then(reload)}>
-              {['culturing', 'transferred', 'frozen', 'thawed', 'discarded'].map((s) => <option key={s}>{s}</option>)}</select> : e.status}</td>
+            <td>{canEdit ? <Select style={{ width: 130 }} value={e.status} onChange={(x) => run(() => api.patch(`/ivf/embryos/${e.id}`, { status: x.target.value })).then(reload)}>
+              {['culturing', 'transferred', 'frozen', 'thawed', 'discarded'].map((s) => <option key={s}>{s}</option>)}</Select> : e.status}</td>
             <td className="small">{e.tank ? `${e.tank} / ${e.canister} / ${e.straw}` : '—'}</td></tr>)}</tbody></table>}
         {canEdit && <div className="row wrap">
           <button className="btn sm" onClick={() => setEv({ event_type: 'stim_scan', event_date: new Date().toISOString().slice(0, 10) })}><Icon name="plus" />Add event</button>
           <button className="btn sm" onClick={() => setEmb({ day: 5, status: 'culturing' })}><Icon name="plus" />Add embryo</button>
-          {['beta_hcg', 'luteal', 'transfer'].includes(y.status) && <select className="input" style={{ width: 200 }} value="" onChange={(e) => patch({ outcome: e.target.value, status: 'completed' })} aria-label="Record outcome">
-            <option value="">Record outcome…</option>{['positive', 'negative', 'biochemical', 'clinical', 'ongoing', 'miscarriage', 'live_birth'].map((o) => <option key={o}>{o}</option>)}</select>}
+          {['beta_hcg', 'luteal', 'transfer'].includes(y.status) && <Select style={{ width: 200 }} value="" onChange={(e) => patch({ outcome: e.target.value, status: 'completed' })} aria-label="Record outcome">
+            <option value="">Record outcome…</option>{['positive', 'negative', 'biochemical', 'clinical', 'ongoing', 'miscarriage', 'live_birth'].map((o) => <option key={o}>{o}</option>)}</Select>}
         </div>}
       </div>
       {ev && <Modal title="Add cycle event" onClose={() => setEv(null)} footer={<button className="btn primary" onClick={async () => {
@@ -49,17 +49,17 @@ function Cycle({ y, reload, canEdit }) {
         if (await run(() => api.post(`/ivf/cycles/${y.id}/events`, { event_type: ev.event_type, event_date: ev.event_date, data, advance_status: ev.advance || undefined }), 'Event added')) { setEv(null); reload(); }
       }}>Save</button>}>
         <div className="stack">
-          <div className="grid-2"><Field label="Event"><select className="input" value={ev.event_type} onChange={(e) => setEv({ ...ev, event_type: e.target.value })}>{EVENTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <div className="grid-2"><Field label="Event"><Select value={ev.event_type} onChange={(e) => setEv({ ...ev, event_type: e.target.value })}>{EVENTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
             <Field label="Date"><input className="input" type="date" value={ev.event_date} onChange={(e) => setEv({ ...ev, event_date: e.target.value })} /></Field></div>
           <Field label="Findings (key: value, comma separated)"><input className="input" value={ev.raw || ''} onChange={(e) => setEv({ ...ev, raw: e.target.value })} placeholder="right: 18 16 14, left: 17 15, endometrium_mm: 9, E2: 1450" /></Field>
-          <Field label="Move cycle to"><select className="input" value={ev.advance || ''} onChange={(e) => setEv({ ...ev, advance: e.target.value })}><option value="">Keep current stage</option>{STEPS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <Field label="Move cycle to"><Select value={ev.advance || ''} onChange={(e) => setEv({ ...ev, advance: e.target.value })}><option value="">Keep current stage</option>{STEPS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
         </div>
       </Modal>}
       {emb && <Modal title="Add embryo" onClose={() => setEmb(null)} footer={<button className="btn primary" onClick={async () => { if (await run(() => api.post(`/ivf/cycles/${y.id}/embryos`, emb), 'Embryo recorded')) { setEmb(null); reload(); } }}>Save</button>}>
         <div className="stack">
-          <div className="grid-3"><Field label="Day"><select className="input" value={emb.day} onChange={(e) => setEmb({ ...emb, day: Number(e.target.value) })}>{[1, 2, 3, 5, 6].map((d) => <option key={d}>{d}</option>)}</select></Field>
+          <div className="grid-3"><Field label="Day"><Select value={emb.day} onChange={(e) => setEmb({ ...emb, day: Number(e.target.value) })}>{[1, 2, 3, 5, 6].map((d) => <option key={d}>{d}</option>)}</Select></Field>
             <Field label="Grade"><input className="input" value={emb.grade || ''} onChange={(e) => setEmb({ ...emb, grade: e.target.value })} placeholder="4AA" /></Field>
-            <Field label="Status"><select className="input" value={emb.status} onChange={(e) => setEmb({ ...emb, status: e.target.value })}>{['culturing', 'transferred', 'frozen', 'discarded'].map((s) => <option key={s}>{s}</option>)}</select></Field></div>
+            <Field label="Status"><Select value={emb.status} onChange={(e) => setEmb({ ...emb, status: e.target.value })}>{['culturing', 'transferred', 'frozen', 'discarded'].map((s) => <option key={s}>{s}</option>)}</Select></Field></div>
           {emb.status === 'frozen' && <div className="grid-3"><Field label="Tank"><input className="input" value={emb.tank || ''} onChange={(e) => setEmb({ ...emb, tank: e.target.value, frozen_on: new Date().toISOString().slice(0, 10) })} /></Field>
             <Field label="Canister"><input className="input" value={emb.canister || ''} onChange={(e) => setEmb({ ...emb, canister: e.target.value })} /></Field>
             <Field label="Straw / device"><input className="input" value={emb.straw || ''} onChange={(e) => setEmb({ ...emb, straw: e.target.value })} /></Field></div>}
@@ -84,7 +84,7 @@ function LinkCouple({ onClose, onSaved }) {
           <Field key={s} label={l}><SearchBox value={q[s]} onChange={(v) => search(s, v)} placeholder="UHID / mobile / name" />
             {opts[s].map((p) => <button key={p.id} type="button" className="btn ghost sm" style={{ justifyContent: 'flex-start' }} onClick={() => pick(s, p)}>{p.full_name} · {p.uhid}</button>)}</Field>))}
         <div className="grid-2"><Field label="Years married"><input className="input" type="number" onChange={(e) => setF({ ...f, married_years: e.target.value })} /></Field>
-          <Field label="Infertility"><select className="input" onChange={(e) => setF({ ...f, infertility_type: e.target.value })}><option value="">—</option><option value="primary">Primary</option><option value="secondary">Secondary</option></select></Field></div>
+          <Field label="Infertility"><Select onChange={(e) => setF({ ...f, infertility_type: e.target.value })}><option value="">—</option><option value="primary">Primary</option><option value="secondary">Secondary</option></Select></Field></div>
       </div>
     </Modal>
   );
@@ -142,7 +142,7 @@ export default function Ivf() {
       {link && <LinkCouple onClose={() => setLink(false)} onSaved={() => { setLink(false); reloadC(); }} />}
       {newCycle && <Modal title="Start a new cycle" onClose={() => setNewCycle(null)} footer={<button className="btn primary" onClick={async () => { if (await run(() => api.post(`/ivf/couples/${c.id}/cycles`, newCycle), 'Cycle started')) { setNewCycle(null); load(); reloadC(); } }}>Start cycle</button>}>
         <div className="grid-2">
-          <Field label="Protocol"><select className="input" value={newCycle.protocol} onChange={(e) => setNewCycle({ ...newCycle, protocol: e.target.value })}>{['antagonist', 'long agonist', 'short agonist', 'natural', 'mild stimulation', 'FET', 'IUI'].map((p) => <option key={p}>{p}</option>)}</select></Field>
+          <Field label="Protocol"><Select value={newCycle.protocol} onChange={(e) => setNewCycle({ ...newCycle, protocol: e.target.value })}>{['antagonist', 'long agonist', 'short agonist', 'natural', 'mild stimulation', 'FET', 'IUI'].map((p) => <option key={p}>{p}</option>)}</Select></Field>
           <Field label="LMP"><input className="input" type="date" onChange={(e) => setNewCycle({ ...newCycle, lmp: e.target.value })} /></Field>
           <Field label="Start date"><input className="input" type="date" onChange={(e) => setNewCycle({ ...newCycle, start_date: e.target.value })} /></Field>
           <Field label="Notes"><input className="input" onChange={(e) => setNewCycle({ ...newCycle, notes: e.target.value })} /></Field>

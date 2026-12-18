@@ -6,6 +6,10 @@ import cors from 'cors';
 import { config, HttpError, pool } from './core.js';
 import { initRealtime } from './realtime.js';
 import { startScheduler } from './services/scheduler.js';
+import { ensureUpgrades } from './upgrade.js';
+
+let upgraded = false;
+const upgrade = () => upgraded ? Promise.resolve() : ensureUpgrades().then(() => { upgraded = true; }).catch((e) => console.error('upgrade', e.message));
 import authR from './routes/auth.js';
 import publicR from './routes/public.js';
 import patientsR from './routes/patients.js';
@@ -31,6 +35,7 @@ app.get('/api/health', async (_req, res) => {
     const r = await pool.query(`SELECT to_regclass('public.staff') IS NOT NULL AS tables, to_regclass('public.demo_meta') IS NOT NULL AS demo`);
     const { tables, demo } = r.rows[0];
     if (!tables) return res.status(503).json({ ok: false, problem: 'Connected to the database, but the HMS tables are missing. Run the SQL files in Supabase (reset → sample or empty → supabase_secure).' });
+    await upgrade();
     res.json({ ok: true, database: 'connected', demo, at: new Date() });
   } catch (e) {
     const m = String(e.message || e);
@@ -85,6 +90,7 @@ server.listen(config.port, () => {
   console.log(`${config.hospitalName} HMS API on :${config.port}`);
   if (process.env.DISABLE_SCHEDULER !== '1') startScheduler();
   // Sample data: keep "today" current (moves every date forward once per new day; no-op for real data)
+  upgrade();
   const keepCurrent = () => pool.query(`SELECT CASE WHEN to_regclass('public.demo_meta') IS NOT NULL THEN demo_shift_to_today() END`).catch(() => {});
   keepCurrent(); setInterval(keepCurrent, 3600 * 1000);
 });

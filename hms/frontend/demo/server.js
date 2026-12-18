@@ -4,6 +4,7 @@ import { Router, makeRes } from './express-shim.js';
 import { HttpError } from './core-shim.js';
 import { initRealtime } from '../../backend/src/realtime.js';
 import { startScheduler } from '../../backend/src/services/scheduler.js';
+import { ensureUpgrades } from '../../backend/src/upgrade.js';
 import authR from '../../backend/src/routes/auth.js';
 import publicR from '../../backend/src/routes/public.js';
 import patientsR from '../../backend/src/routes/patients.js';
@@ -40,6 +41,7 @@ export async function boot(pg, sampleSql, { scheduler = true } = {}) {
     await pg.query(`UPDATE reminders SET next_fire_at = now() + interval '1 minute', start_date = (now() AT TIME ZONE 'Asia/Kolkata')::date
       WHERE recurrence='once' AND title LIKE 'Call Ramaiah%'`);
   }
+  await ensureUpgrades();
   await pg.query('SELECT demo_shift_to_today()');
   initRealtime(null);
   if (scheduler) startScheduler(15000);

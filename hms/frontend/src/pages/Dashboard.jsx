@@ -28,28 +28,28 @@ function ReceptionToday() {
   const checkIn = (a) => nav(`/desk?phone=${a.phone}&appt=${a.id}&dept=${a.dept_id}${a.doctor_id ? `&doctor=${a.doctor_id}` : ''}`);
   const dueTotal = (due || []).reduce((s, b) => s + b.due, 0);
   return (
-    <div className="grid-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 18, alignItems: 'start' }}>
+    <div className="dash-3">
       <section className="panel">
-        <div className="panel-h"><h2>Payments to collect</h2><span className="num" style={{ color: dueTotal ? 'var(--danger)' : undefined }}>{inr(dueTotal)}</span></div>
+        <div className="panel-h"><h3>Payments to collect</h3><span className="num" style={{ color: dueTotal ? 'var(--danger)' : undefined }}>{inr(dueTotal)}</span></div>
         {!due?.length ? <Empty title="Nothing pending" /> : due.slice(0, 8).map((b) => (
-          <div key={b.id} className="panel-b row" style={{ borderTop: '1px solid var(--line-2)', padding: '10px 18px' }}>
+          <div key={b.id} className="lrow">
             <div className="grow"><b>{b.full_name}</b><div className="small muted">{b.bill_no} · {b.kind === 'IP' ? 'in-patient' : b.kind === 'PHARMACY' ? 'pharmacy' : b.token_no ? `token ${b.token_no}` : 'OPD'}</div></div>
             <span className="num">{inr(b.due)}</span><button className="btn sm primary" onClick={() => setBill(b.id)}>Collect</button>
           </div>))}
       </section>
       <section className="panel">
-        <div className="panel-h"><h2>Appointments today</h2><Link className="small" to="/appointments">All</Link></div>
+        <div className="panel-h"><h3>Appointments today</h3><Link className="small" to="/appointments">All</Link></div>
         {!pendingAppts.length ? <Empty title="No bookings waiting">Website and portal bookings appear here.</Empty> : pendingAppts.map((a) => (
-          <div key={a.id} className={`panel-b row ${deptCls(a.dept_code)}`} style={{ borderTop: '1px solid var(--line-2)', padding: '10px 18px' }}>
+          <div key={a.id} className={`lrow edge ${deptCls(a.dept_code)}`}>
             <div className="grow"><b>{a.name}</b><div className="small muted">{a.dept} · {a.slot || 'any time'}{a.uhid ? '' : ' · new patient'}</div></div>
             <button className="btn sm" onClick={() => checkIn(a)}>Check in</button>
           </div>))}
       </section>
       <section className="panel">
-        <div className="panel-h"><h2>Needs the desk</h2><span className="small muted">{ips?.length ?? 0} in-patients</span></div>
+        <div className="panel-h"><h3>Needs the desk</h3><span className="small muted">{ips?.length ?? 0} in-patients</span></div>
         {!attention.length ? <Empty title="All clear" /> : attention.map((r) => (
-          <div key={r.id} className={`panel-b row ${deptCls(r.dept_code)}`} style={{ borderTop: '1px solid var(--line-2)', padding: '10px 18px' }}>
-            <div className="token" style={{ width: 38, height: 38, fontSize: 15 }}>{r.token_no}</div>
+          <div key={r.id} className={`lrow ${deptCls(r.dept_code)}`}>
+            <div className="token sm">{r.token_no}</div>
             <div className="grow"><b>{r.full_name}</b><div className="small muted">{r.doctor} · since {fmtTime(r.opened_at)}</div></div>
             <StageTag stage={r.stage} />
           </div>))}
@@ -71,7 +71,7 @@ export default function Dashboard() {
   const hour = new Date().getHours();
 
   return (
-    <div className="stack-l">
+    <div className="stack">
       <div className="page-head">
         <div>
           <h1>Good {hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, {user.full_name.replace(/\s*\(.*\)/, '').split(' ').slice(0, 2).join(' ')}</h1>
@@ -90,7 +90,7 @@ export default function Dashboard() {
       {counts && (
         <div className="figures">
           <div><b>{counts.op_today}</b><span>OPD visits today</span></div>
-          <div><b>{counts.waiting}</b><span>Waiting for doctor</span></div>
+          <div className="hl"><b>{counts.waiting}</b><span>Waiting for doctor</span></div>
           <div><b>{counts.investigations}</b><span>At lab / imaging</span></div>
           <div><b>{counts.revisit}</b><span>Back for revisit</span></div>
           <div><b>{counts.pharmacy}</b><span>At pharmacy</span></div>
@@ -104,34 +104,29 @@ export default function Dashboard() {
 
       <div className="split-even">
         <section className="panel">
-          <div className="panel-h"><h2>Departments</h2><span className="small muted">today</span></div>
-          <table className="table">
-            <thead><tr><th>Department</th><th>OPD</th><th>Waiting</th><th>Admitted</th></tr></thead>
-            <tbody>{counts?.byDept.map((d) => (
-              <tr key={d.id} className={`${deptCls(d.code)} dept-edge`}>
-                <td><b>{d.name}</b></td><td className="num">{d.op_today}</td><td className="num">{d.waiting}</td><td className="num">{d.ip_current}</td>
-              </tr>))}</tbody>
-          </table>
-          <div className="panel-b row wrap small">
-            <span className="tag warn">{counts?.pending_investigations ?? 0} tests pending</span>
-            <span className="tag accent">{counts?.pending_prescriptions ?? 0} prescriptions to dispense</span>
-            <span className="tag">{counts?.admitted_today ?? 0} admitted · {counts?.discharged_today ?? 0} discharged today</span>
-          </div>
+          <div className="panel-h"><h3>Departments today</h3>
+            <div className="row wrap"><span className="tag warn">{counts?.pending_investigations ?? 0} tests pending</span><span className="tag accent">{counts?.pending_prescriptions ?? 0} to dispense</span></div></div>
+          <div className="dept-cards">{counts?.byDept.map((d) => (
+            <div key={d.id} className={`dept-card ${deptCls(d.code)}`}>
+              <b>{d.name}</b>
+              <div className="dc-figs"><div><span className="num">{d.op_today}</span>OPD</div><div><span className="num">{d.waiting}</span>waiting</div><div><span className="num">{d.ip_current}</span>admitted</div></div>
+            </div>))}</div>
+          <div className="panel-b small muted">{counts?.admitted_today ?? 0} admitted · {counts?.discharged_today ?? 0} discharged today</div>
         </section>
 
         <section className="panel">
-          <div className="panel-h"><h2>Doctors' queues</h2><Link className="small" to="/display" {...tvLinkProps}>Open TV screen</Link></div>
+          <div className="panel-h"><h3>Doctors' queues</h3><Link className="small" to="/display" {...tvLinkProps}>Open TV screen</Link></div>
           {!Object.keys(byDoc).length ? <Empty title="No one waiting right now">New OPD registrations appear here instantly.</Empty> : (
             <div>{Object.entries(byDoc).map(([id, d]) => {
               const now = d.rows.find((r) => ['in_consult', 'in_revisit'].includes(r.stage));
-              const next = d.rows.filter((r) => r !== now);
+              const next = d.rows.filter((r) => r !== now).sort((a, b) => a.token_no - b.token_no);
               return (
-                <div key={id} className={`panel-b row ${deptCls(deptCode(d.dept_id))}`} style={{ borderBottom: '1px solid var(--line-2)' }}>
+                <div key={id} className={`lrow ${deptCls(deptCode(d.dept_id))}`}>
                   <div className="token">{now?.token_no ?? '–'}</div>
                   <div className="grow">
                     <div className="spread"><b>{d.doctor}</b><DeptTag code={deptCode(d.dept_id)} /></div>
-                    <div className="small muted">{now ? `With ${now.full_name}` : 'Doctor is free'} · {next.length} waiting
-                      {next.length > 0 && ` · next ${next.slice(0, 5).map((r) => r.token_no + (r.is_revisit ? 'R' : '')).join(', ')}`}</div>
+                    <div className="small muted">{now ? `With ${now.full_name}` : 'Doctor is free'} · {next.length} waiting</div>
+                    {next.length > 0 && <div className="next-tokens">{next.slice(0, 8).map((r) => <span key={r.encounter_id}>{r.token_no}{r.is_revisit ? 'R' : ''}</span>)}</div>}
                   </div>
                 </div>);
             })}</div>

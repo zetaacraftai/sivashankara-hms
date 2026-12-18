@@ -1,11 +1,15 @@
 // Full patient history (by UHID) — visits with their journey, notes, reports, medicines, procedures, IVF, bills
 import { useState } from 'react';
 import { inr, fmtDate, fmtDT, ageOf, deptCls } from '../api.js';
-import { Journey, Seg, DeptTag, StageTag, Empty } from './ui.jsx';
+import { Journey, Tabs, DeptTag, StageTag, Empty, Icon } from './ui.jsx';
+import { RxPrintModal } from './RxPrint.jsx';
 import { Results } from './Clinical.jsx';
 
 export default function PatientHistory({ data, compact }) {
   const [tab, setTab] = useState('visits');
+  const [printId, setPrintId] = useState(null);
+  const rxFor = (id) => data.prescriptions.filter((r) => r.encounter_id === id);
+  const testsFor = (id) => data.investigations.filter((o) => o.encounter_id === id);
   const { patient: p, summary } = data;
   const notesFor = (id) => data.notes.filter((n) => n.encounter_id === id);
   return (
@@ -28,9 +32,8 @@ export default function PatientHistory({ data, compact }) {
           </div>
         </div>
       )}
-      <Seg value={tab} onChange={setTab} options={[['visits', `Visits (${data.encounters.length})`], ['reports', `Reports (${data.investigations.length})`],
-        ['rx', `Medicines (${data.prescriptions.length})`], ['proc', `Procedures (${data.procedures.length})`],
-        ...(data.couples.length ? [['ivf', 'IVF']] : []), ['bills', `Bills (${data.bills.length})`]]} />
+      <Tabs value={tab} onChange={setTab} options={[['visits', 'Visits', data.encounters.length], ['rx', 'Prescriptions', data.prescriptions.length], ['reports', 'Reports', data.investigations.length],
+        ['proc', 'Procedures', data.procedures.length], ...(data.couples.length ? [['ivf', 'IVF']] : []), ['bills', 'Bills', data.bills.length]]} />
 
       {tab === 'visits' && (data.encounters.length ? data.encounters.map((e) => (
         <div key={e.id} className={`panel ${deptCls(e.dept_code)}`} style={{ borderLeft: '4px solid var(--d)' }}>
@@ -52,6 +55,13 @@ export default function PatientHistory({ data, compact }) {
                 {n.plan && <p><b>Plan:</b> {n.plan}</p>}
               </div>))}
             {e.discharge_summary && !notesFor(e.id).some((n) => n.note_type === 'discharge_summary') && <p><b>Discharge summary:</b> {e.discharge_summary}</p>}
+            {testsFor(e.id).length > 0 && <p className="small"><b>Tests:</b> {testsFor(e.id).map((o) => `${o.name}${o.status === 'reported' ? ' ✓' : ''}`).join(', ')}</p>}
+            {rxFor(e.id).map((r) => (
+              <div key={r.id} className="visit-rx">
+                <div className="spread"><b>℞ Prescription · {fmtDT(r.created_at)}</b><button className="btn sm ghost" onClick={() => setPrintId(r.id)}><Icon name="print" />Print</button></div>
+                <ol className="rx-list">{r.items.map((i, k) => <li key={k}><b>{i.drug}</b> <span className="muted">{i.frequency} × {i.days} days{i.instructions ? ` · ${i.instructions}` : ''}</span></li>)}</ol>
+                {r.advice && <p className="small muted">Advice: {r.advice}</p>}
+              </div>))}
           </div>
         </div>)) : <Empty title="No visits yet" />)}
 
@@ -59,7 +69,8 @@ export default function PatientHistory({ data, compact }) {
 
       {tab === 'rx' && (data.prescriptions.length ? data.prescriptions.map((r) => (
         <div key={r.id} className="panel panel-b">
-          <div className="spread"><b>{fmtDate(r.created_at)} · {r.doctor}</b>{r.follow_up_on && <span className="tag accent">Follow-up {fmtDate(r.follow_up_on)}</span>}</div>
+          <div className="spread"><b>{fmtDate(r.created_at)} · {r.doctor}</b><div className="row">{r.follow_up_on && <span className="tag accent">Review {fmtDate(r.follow_up_on)}</span>}<span className={`tag ${r.dispensed ? 'ok' : 'warn'}`}>{r.dispensed ? 'Dispensed' : 'Not yet dispensed'}</span>
+            <button className="btn sm ghost" onClick={() => setPrintId(r.id)}><Icon name="print" />Print</button></div></div>
           <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>{r.items.map((i, k) => <li key={k}>{i.drug} — {i.frequency} × {i.days} days {i.instructions ? `(${i.instructions})` : ''}</li>)}</ul>
           {r.advice && <p className="small muted" style={{ marginTop: 6 }}>Advice: {r.advice}</p>}
         </div>)) : <Empty title="No prescriptions yet" />)}
@@ -78,6 +89,7 @@ export default function PatientHistory({ data, compact }) {
 
       {tab === 'bills' && <div className="panel table-wrap"><table className="table"><thead><tr><th>Bill</th><th>Type</th><th>Net</th><th>Paid</th><th>Due</th></tr></thead>
         <tbody>{data.bills.map((b) => <tr key={b.id}><td>{b.bill_no}<div className="small muted">{fmtDate(b.created_at)}</div></td><td>{b.kind}</td><td className="num">{inr(b.net)}</td><td className="num">{inr(b.paid)}</td><td className="num">{b.due > 0 ? inr(b.due) : '—'}</td></tr>)}</tbody></table></div>}
+      {printId && <RxPrintModal id={printId} onClose={() => setPrintId(null)} />}
     </div>
   );
 }

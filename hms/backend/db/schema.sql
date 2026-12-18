@@ -57,8 +57,12 @@ CREATE TABLE departments (
   theme_color char(7)     NOT NULL DEFAULT '#38BDF8',
   consult_fee integer     NOT NULL DEFAULT 50000,   -- paise
   revisit_free_days smallint NOT NULL DEFAULT 7,    -- revisit within N days is free
-  is_active   boolean     NOT NULL DEFAULT true
+  is_active   boolean     NOT NULL DEFAULT true,
+  id_prefix   varchar(4)                            -- patient IDs: OR0000001, IV0000001, PD0000001
 );
+
+-- Running number per patient-ID prefix (OR / IV / PD)
+CREATE TABLE id_counters (prefix varchar(4) PRIMARY KEY, last_no integer NOT NULL DEFAULT 0);
 
 CREATE TABLE staff (
   id            integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -83,7 +87,7 @@ CREATE SEQUENCE uhid_seq START 1;
 
 CREATE TABLE patients (
   id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  uhid           varchar(16) NOT NULL UNIQUE,        -- SSH26-000123 (printed on card)
+  uhid           varchar(16) NOT NULL UNIQUE,        -- OR0000123 / IV0000123 / PD0000123 (printed on card)
   full_name      varchar(80) NOT NULL,
   gender         gender_t    NOT NULL,
   dob            date,
@@ -98,6 +102,7 @@ CREATE TABLE patients (
   abha_id        varchar(20),                        -- ABDM, reserved for later
   portal_enabled boolean     NOT NULL DEFAULT true,
   created_by     integer REFERENCES staff(id),
+  reg_dept_id    smallint REFERENCES departments(id),   -- department the patient ID was issued for
   created_at     timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX patients_phone_idx ON patients(phone);

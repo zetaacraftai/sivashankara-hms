@@ -70,6 +70,6 @@ export const ROLE_LABEL = {
 /** Open an uploaded report (needs the auth header, so fetch → blob → new tab) */
 export async function openFile(key) {
   const res = await fetch(`${API_BASE}/api/files/${key}`, { headers: { Authorization: `Bearer ${session.get()?.token}` } });
-  if (!res.ok) return alert('Report file not found');
+  if (!res.ok) return window.dispatchEvent(new CustomEvent('hms:notice', { detail: { title: 'Report file not found', body: 'The file may not have been uploaded yet. Ask the lab to attach it again.' } }));
   window.open(URL.createObjectURL(await res.blob()), '_blank');
 }

@@ -88,6 +88,6 @@ export async function liveCounts() {
     WHERE d.is_active GROUP BY d.id ORDER BY d.id`);
   const pendingLab = await db.one(`SELECT count(*) AS n FROM investigation_orders WHERE status IN ('billed','sample_collected','in_progress')`);
   const pendingRx  = await db.one(`SELECT count(*) AS n FROM prescriptions rx JOIN encounters e ON e.id=rx.encounter_id
-    WHERE NOT rx.dispensed AND (e.stage='pharmacy' OR (e.kind='IP' AND e.closed_at IS NULL))`);
+    WHERE NOT rx.dispensed AND e.closed_at IS NULL`);
   return { ...today, ...ip, beds, byDept, pending_investigations: pendingLab.n, pending_prescriptions: pendingRx.n, at: new Date().toISOString() };
 }

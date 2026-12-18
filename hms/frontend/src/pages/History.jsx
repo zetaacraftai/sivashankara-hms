@@ -23,7 +23,7 @@ export default function History() {
   }, [q, key]);
   return (
     <div className="stack-l">
-      <div className="page-head"><div><h1>Patient history</h1><p>Enter a UHID (e.g. SSH26-000001), mobile number or name.</p></div></div>
+      <div className="page-head"><div><h1>Patient history</h1><p>Enter a patient ID (e.g. OR0000001), mobile number or name.</p></div></div>
       <form className="row" onSubmit={(e) => { e.preventDefault(); if (q.trim()) nav(`/history/${q.trim().toUpperCase()}`); }} style={{ maxWidth: 620 }}>
         <div className="grow"><SearchBox value={q} onChange={setQ} placeholder="UHID / mobile / name" autoFocus={!key} /></div>
         <button className="btn primary">Show history</button>

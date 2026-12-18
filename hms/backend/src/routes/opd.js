@@ -1,6 +1,7 @@
 // OPD + Emergency + live queue + the doctor's consultation desk
 import { Router } from 'express';
-import { db, tx, auth, bad, need, todayLocal, toPaise, toRupees, audit, uhidFor } from '../core.js';
+import { db, tx, auth, bad, need, todayLocal, toPaise, toRupees, audit, config } from '../core.js';
+import { nextUhid } from '../services/ids.js';
 import { setStage, getEncounter, nextToken, createBill, addItem, addPayment, admit, ipBill } from '../services/flow.js';
 import { broadcastQueue, broadcastCounts, liveCounts, queueFor, emitTo } from '../realtime.js';
 import { sendWhatsApp } from '../services/whatsapp.js';
@@ -50,10 +51,9 @@ r.post('/emergency', auth('receptionist', 'doctor', 'nurse'), async (req, res) =
     let pid = b.patient_id;
     if (!pid) {                                   // quick registration, details can be completed later
       need(b.patient || {}, 'full_name', 'gender');
-      const n = await db.one(`SELECT nextval('uhid_seq') AS n`, [], c);
-      const p = await db.one(`INSERT INTO patients(uhid,full_name,gender,dob,phone,created_by) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
-        [uhidFor(n.n), b.patient.full_name, b.patient.gender, b.patient.age ? `${new Date().getFullYear() - b.patient.age}-01-01` : null,
-         String(b.patient.phone || b.attendant_phone || '0000000000').replace(/\D/g, '').slice(-10), req.user.sub], c);
+      const p = await db.one(`INSERT INTO patients(uhid,full_name,gender,dob,phone,created_by,reg_dept_id) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+        [await nextUhid(c, b.dept_id), b.patient.full_name, b.patient.gender, b.patient.age ? `${new Date().getFullYear() - b.patient.age}-01-01` : null,
+         String(b.patient.phone || b.attendant_phone || '0000000000').replace(/\D/g, '').slice(-10), req.user.sub, b.dept_id], c);
       pid = p.id;
     }
     const enc = await admit(c, { patientId: pid, deptId: b.dept_id, doctorId: b.doctor_id || null, bedId: b.bed_id || null,
@@ -85,10 +85,11 @@ r.get('/dashboard/counts', auth(), async (_req, res) => res.json(await liveCount
 // Today's board for reception: every OP visit today with its current stage and bill status
 r.get('/opd/today', auth(), async (req, res) => {
   res.json(await db.many(`SELECT e.id,e.token_no,e.stage,e.outcome,e.queued_at,e.opened_at,e.dept_id,d.code AS dept_code,d.theme_color,
-      s.full_name AS doctor,p.id AS patient_id,p.uhid,p.full_name,p.phone,
-      (SELECT COALESCE(sum(net-paid),0) FROM bills b WHERE b.encounter_id=e.id AND b.status<>'cancelled') AS due
+      e.doctor_id,(e.stage IN ('revisit_waiting','in_revisit')) AS is_revisit,s.full_name AS doctor,p.id AS patient_id,p.uhid,p.full_name,p.phone,p.gender,p.dob,e.chief_complaint,
+      (SELECT COALESCE(sum(net-paid),0) FROM bills b WHERE b.encounter_id=e.id AND b.status<>'cancelled') AS due,
+      EXISTS (SELECT 1 FROM prescriptions rx WHERE rx.encounter_id=e.id) AS has_rx
     FROM encounters e JOIN patients p ON p.id=e.patient_id JOIN departments d ON d.id=e.dept_id LEFT JOIN staff s ON s.id=e.doctor_id
-    WHERE e.kind='OP' AND e.visit_date=$1 AND ($2::smallint IS NULL OR e.dept_id=$2) ORDER BY e.opened_at DESC`,
+    WHERE e.kind='OP' AND e.visit_date=$1 AND ($2::smallint IS NULL OR e.dept_id=$2) ORDER BY d.id, e.doctor_id, e.token_no NULLS LAST, e.opened_at`,
     [todayLocal(), req.query.dept_id || null]).then(rows => rows.map(x => ({ ...x, due: toRupees(x.due) }))));
 });
 
@@ -181,13 +182,16 @@ r.post('/encounters/:id/consult', auth('doctor'), async (req, res) => {
     let next;
     if (decision === 'admit') next = await setStage(c, e, 'closed', req.user.sub, 'Admitted', { outcome: 'admitted' });
     else if (orders.length) next = await setStage(c, e, 'investigations', req.user.sub, `${orders.length} test(s) ordered`);
-    else if (decision === 'pharmacy' && rx) next = await setStage(c, e, 'pharmacy', req.user.sub);
+    else if (rx || await db.one('SELECT 1 FROM prescriptions WHERE encounter_id=$1 AND NOT dispensed LIMIT 1', [e.id], c))
+      next = await setStage(c, e, 'pharmacy', req.user.sub);        // any prescription → pharmacy before going home
     else next = await setStage(c, e, 'closed', req.user.sub, null, { outcome: 'home' });
     return { encounter: next, admission: ipEnc, orders, prescription: rx };
   });
   await broadcastQueue(out.encounter.doctor_id);
   if (out.orders.length) { emitTo('role:lab_tech', 'worklist:changed', {}); emitTo('role:radiology_tech', 'worklist:changed', {}); }
-  if (out.prescription) emitTo('role:pharmacist', 'pharmacy:changed', {});
+  emitTo('role:pharmacist', 'pharmacy:changed', {});
+  emitTo('hospital', 'queue:changed', {});
+  broadcastCounts();
   if (out.orders.length && !out.admission) emitTo('role:receptionist', 'billing:due', { encounterId: out.encounter.id, text: 'Investigation bill pending' });
   audit(req.user.sub, 'consult', 'encounter', out.encounter.id, { decision });
   res.json(out);
@@ -284,9 +288,37 @@ r.post('/encounters/:id/investigations', auth('doctor'), async (req, res) => {
   res.status(201).json(orders);
 });
 r.post('/encounters/:id/prescriptions', auth('doctor'), async (req, res) => {
-  const rx = await tx(async (c) => insertPrescription(c, await getEncounter(c, req.params.id), req.body, req.user.sub));
+  if (!(req.body?.items || []).some(i => i.drug_text || i.medicine_id)) throw bad('Add at least one medicine');
+  const rx = await tx(async (c) => {
+    const e = await getEncounter(c, req.params.id);
+    if (e.closed_at) throw bad('This visit is already closed');
+    return insertPrescription(c, e, req.body, req.user.sub);
+  });
   emitTo('role:pharmacist', 'pharmacy:changed', {});
+  emitTo('hospital', 'queue:changed', {});
+  broadcastCounts();
+  audit(req.user.sub, 'prescribe', 'prescription', rx.id);
   res.status(201).json(rx);
+});
+
+// One prescription with everything needed to print it (patient, doctor, visit notes, tests)
+r.get('/prescriptions/:id', auth(), async (req, res) => {
+  const rx = await db.one(`SELECT rx.*, e.kind, e.token_no, e.visit_date, e.chief_complaint, e.id AS encounter_id,
+      p.uhid, p.full_name, p.gender, p.dob, p.phone, p.city, p.address, p.allergies, p.blood_group,
+      d.name AS dept, d.code AS dept_code, s.full_name AS doctor, s.qualification, s.reg_no, s.designation,
+      b.bed_no, w.name AS ward
+    FROM prescriptions rx JOIN encounters e ON e.id=rx.encounter_id JOIN patients p ON p.id=rx.patient_id
+    JOIN departments d ON d.id=e.dept_id JOIN staff s ON s.id=rx.prescribed_by
+    LEFT JOIN admissions a ON a.encounter_id=e.id LEFT JOIN beds b ON b.id=a.bed_id LEFT JOIN wards w ON w.id=b.ward_id
+    WHERE rx.id=$1`, [req.params.id]);
+  if (!rx) throw bad('Prescription not found');
+  if (req.user.role === 'patient' && Number(req.user.sub) !== Number(rx.patient_id)) throw bad('Prescription not found');
+  const [items, notes, orders] = await Promise.all([
+    db.many('SELECT * FROM prescription_items WHERE prescription_id=$1 ORDER BY id', [rx.id]),
+    db.many(`SELECT vitals, complaints, findings, diagnosis, plan FROM clinical_notes WHERE encounter_id=$1 ORDER BY created_at DESC LIMIT 1`, [rx.encounter_id]),
+    db.many(`SELECT c.name, o.status FROM investigation_orders o JOIN investigation_catalog c ON c.id=o.item_id WHERE o.encounter_id=$1 ORDER BY o.ordered_at`, [rx.encounter_id]),
+  ]);
+  res.json({ ...rx, items, note: notes[0] || null, orders, hospital: config.hospitalName });
 });
 
 export default r;

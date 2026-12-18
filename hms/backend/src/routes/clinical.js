@@ -28,8 +28,8 @@ r.get('/investigations/worklist', auth('lab_tech', 'radiology_tech', 'doctor', '
       c.name,c.code,c.ref_range,c.tat_hours, p.uhid,p.full_name,p.gender,p.dob, e.kind, d.code AS dept_code, s.full_name AS ordered_by_name
     FROM investigation_orders o JOIN investigation_catalog c ON c.id=o.item_id JOIN patients p ON p.id=o.patient_id
     JOIN encounters e ON e.id=o.encounter_id JOIN departments d ON d.id=e.dept_id JOIN staff s ON s.id=o.ordered_by
-    WHERE o.status IN ('billed','sample_collected','in_progress') AND ($1::inv_category[] IS NULL OR o.category = ANY($1))
-    ORDER BY o.is_urgent DESC, (e.kind='IP') DESC, o.ordered_at`, [cats]);
+    WHERE o.status IN ('ordered','billed','sample_collected','in_progress') AND (o.status<>'ordered' OR o.ordered_at > now() - interval '1 day') AND ($1::inv_category[] IS NULL OR o.category = ANY($1))
+    ORDER BY (o.status='ordered'), o.is_urgent DESC, (e.kind='IP') DESC, o.ordered_at`, [cats]);
   res.json(rows);
 });
 
@@ -128,15 +128,15 @@ r.get('/pharmacy/alerts', auth('pharmacist'), async (_req, res) => {
 });
 
 r.get('/pharmacy/queue', auth('pharmacist', 'nurse'), async (_req, res) => {
-  res.json(await db.many(`SELECT rx.id,rx.encounter_id,rx.created_at,rx.advice, e.kind,e.stage,e.token_no, p.uhid,p.full_name,p.phone,
+  res.json(await db.many(`SELECT rx.id,rx.encounter_id,rx.created_at,rx.advice,rx.follow_up_on, e.kind,e.stage,e.token_no, p.uhid,p.full_name,p.phone,p.gender,p.dob,p.allergies,
       s.full_name AS doctor, b.bed_no,
       (SELECT json_agg(json_build_object('id',i.id,'medicine_id',i.medicine_id,'drug',i.drug_text,'dose',i.dose,'frequency',i.frequency,
          'days',i.duration_days,'qty',i.qty,'stock',m.stock,'unit_price',m.unit_price/100.0) ORDER BY i.id)
        FROM prescription_items i LEFT JOIN medicines m ON m.id=i.medicine_id WHERE i.prescription_id=rx.id) AS items
     FROM prescriptions rx JOIN encounters e ON e.id=rx.encounter_id JOIN patients p ON p.id=rx.patient_id JOIN staff s ON s.id=rx.prescribed_by
     LEFT JOIN admissions a ON a.encounter_id=e.id LEFT JOIN beds b ON b.id=a.bed_id
-    WHERE NOT rx.dispensed AND (e.stage='pharmacy' OR (e.kind='IP' AND e.closed_at IS NULL))
-    ORDER BY (e.kind='IP') DESC, rx.created_at`));
+    WHERE NOT rx.dispensed AND e.closed_at IS NULL
+    ORDER BY (e.stage='pharmacy') DESC, (e.kind='IP') DESC, rx.created_at`));
 });
 
 /** Dispense: FEFO stock deduction; OPD → pharmacy bill (pay now closes the visit); IPD → added to the running IP bill. */

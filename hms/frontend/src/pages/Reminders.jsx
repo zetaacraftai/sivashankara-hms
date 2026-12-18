@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, fmtDT, today } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { useLoad, useAction, Field, Seg, Empty, Icon, Modal } from '../components/ui.jsx';
+import { useLoad, useAction, useConfirm, Field, Seg, Empty, Icon, Modal, Select } from '../components/ui.jsx';
 import { playSound } from '../components/AlarmCenter.jsx';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -45,9 +45,9 @@ function Editor({ onClose, onSaved }) {
           <Seg value={f.who} onChange={(v) => set('who', v)} options={[['me', 'Only me'], ['dept', 'A department'], ['person', 'A person']]} />
         </Field>
         {f.who === 'dept' && <div className="grid-2">
-          <select className="input" value={f.target_dept_id || ''} onChange={(e) => set('target_dept_id', e.target.value)} aria-label="Department">{depts?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
-          <select className="input" value={f.target_role || ''} onChange={(e) => set('target_role', e.target.value || null)} aria-label="Role"><option value="">Everyone in it</option><option value="doctor">Doctors</option><option value="nurse">Nurses</option><option value="lab_tech">Lab / embryology</option></select></div>}
-        {f.who === 'person' && <select className="input" value={f.target_staff_id || ''} onChange={(e) => set('target_staff_id', e.target.value)} aria-label="Person"><option value="">Choose…</option>{staff?.filter((s) => s.is_active).map((s) => <option key={s.id} value={s.id}>{s.full_name} ({s.role})</option>)}</select>}
+          <Select value={f.target_dept_id || ''} onChange={(e) => set('target_dept_id', e.target.value)} aria-label="Department">{depts?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>
+          <Select value={f.target_role || ''} onChange={(e) => set('target_role', e.target.value || null)} aria-label="Role"><option value="">Everyone in it</option><option value="doctor">Doctors</option><option value="nurse">Nurses</option><option value="lab_tech">Lab / embryology</option></Select></div>}
+        {f.who === 'person' && <Select value={f.target_staff_id || ''} onChange={(e) => set('target_staff_id', e.target.value)} aria-label="Person"><option value="">Choose…</option>{staff?.filter((s) => s.is_active).map((s) => <option key={s.id} value={s.id}>{s.full_name} ({s.role})</option>)}</Select>}
 
         <Field label="Repeat">
           <Seg value={f.recurrence} onChange={(v) => set('recurrence', v)} options={[['once', 'Once'], ['daily', 'Daily'], ['weekly', 'Weekdays'], ['every_n_days', 'Every few days'], ['cycle', 'On / off cycle']]} />
@@ -65,7 +65,7 @@ function Editor({ onClose, onSaved }) {
         <div className="grid-2">
           <Field label={f.recurrence === 'once' ? 'Date' : 'Starting'}><input className="input" type="date" value={f.start_date} onChange={(e) => set('start_date', e.target.value)} /></Field>
           {f.recurrence !== 'once' && <Field label="Ends">
-            <select className="input" value={f.end_mode || 'never'} onChange={(e) => set('end_mode', e.target.value)}><option value="never">Never</option><option value="date">On a date</option><option value="count">After a number of times</option></select></Field>}
+            <Select value={f.end_mode || 'never'} onChange={(e) => set('end_mode', e.target.value)}><option value="never">Never</option><option value="date">On a date</option><option value="count">After a number of times</option></Select></Field>}
         </div>
         {f.end_mode === 'date' && <Field label="End date"><input className="input" type="date" value={f.end_date || ''} onChange={(e) => set('end_date', e.target.value)} /></Field>}
         {f.end_mode === 'count' && <Field label="Number of times"><input className="input" type="number" min="1" value={f.max_occurrences || ''} onChange={(e) => set('max_occurrences', Number(e.target.value))} /></Field>}
@@ -83,6 +83,7 @@ function Editor({ onClose, onSaved }) {
 }
 
 export default function Reminders() {
+  const confirm = useConfirm();
   const { user } = useAuth();
   const [rows, reload] = useLoad(() => api.get('/reminders'));
   const [edit, setEdit] = useState(false);
@@ -105,7 +106,7 @@ export default function Reminders() {
               <td className="small">{r.is_paused ? <span className="tag warn">Paused</span> : r.next_fire_at ? fmtDT(r.next_fire_at) : <span className="tag">Finished</span>}</td>
               <td>{(r.created_by === user.id || user.role === 'admin') && <div className="row" style={{ justifyContent: 'flex-end' }}>
                 {r.is_paused ? <button className="btn sm" onClick={() => act(r, 'resume')}>Resume</button> : r.next_fire_at && <button className="btn sm" onClick={() => act(r, 'pause')}>Pause</button>}
-                <button className="btn sm ghost danger" onClick={() => confirm('Delete this reminder?') && act(r, 'delete')}>Delete</button></div>}</td>
+                <button className="btn sm ghost danger" onClick={async () => (await confirm({ title: `Delete “${r.title}”?`, body: 'The alarm stops for everyone in the department.', confirmText: 'Delete reminder', danger: true })) && act(r, 'delete')}>Delete</button></div>}</td>
             </tr>))}</tbody></table>)}</div>
       {edit && <Editor onClose={() => setEdit(false)} onSaved={() => { setEdit(false); reload(); }} />}
     </div>

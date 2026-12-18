@@ -1,0 +1,43 @@
+# Live server setup: website + HMS + database + automatic HTTPS.
+#   1. cp deploy/.env.example .env   and fill it in
+#   2. docker compose -f docker-compose.prod.yml up -d --build
+# The database is NOT exposed to the internet; only ports 80/443 (Caddy) are open.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ssh_hms
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 5s, retries: 30 }
+    restart: always
+
+  hms:
+    build: { context: ., dockerfile: hms/Dockerfile }
+    environment:
+      DATABASE_URL: postgres://postgres:${DB_PASSWORD}@db:5432/ssh_hms
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      CORS_ORIGINS: https://${SITE_DOMAIN},https://www.${SITE_DOMAIN},https://${HMS_DOMAIN}
+      SAMPLE_DATA: ${SAMPLE_DATA:-0}
+      NODE_ENV: production
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_ID: ${WHATSAPP_PHONE_ID:-}
+    volumes: [reports:/app/hms/backend/storage]
+    depends_on: { db: { condition: service_healthy } }
+    restart: always
+
+  caddy:
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?Set SITE_DOMAIN in .env}
+      HMS_DOMAIN: ${HMS_DOMAIN:?Set HMS_DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./website:/srv/website:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [hms]
+    restart: always
+
+volumes: { pgdata: {}, reports: {}, caddy_data: {}, caddy_config: {} }

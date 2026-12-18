@@ -1,0 +1,6 @@
+id,encounter_id,catalog_id,name,status,scheduled_at,started_at,ended_at,surgeon_id,anaesthetist,anaesthesia,op_notes,post_op_orders,created_by,created_at
+1,18,1,Total Knee Replacement (unilateral),done,2026-11-29 06:55:30.516+05:30,2026-11-29 06:55:30.525+05:30,2026-11-29 06:55:30.527+05:30,2,Dr. M. Rao,Spinal,Total Knee Replacement done under spinal anaesthesia. Uneventful.,"IV antibiotics 48 h, DVT prophylaxis, physio from day 1",2,2026-11-29 06:55:30.518035+05:30
+2,20,2,Total Hip Replacement,done,2026-12-04 06:55:30.624+05:30,2026-12-04 06:55:30.63+05:30,2026-12-04 06:55:30.632+05:30,2,Dr. M. Rao,Spinal,Total Hip Replacement done under spinal anaesthesia. Uneventful.,"IV antibiotics 48 h, DVT prophylaxis, physio from day 1",2,2026-12-04 06:55:30.625121+05:30
+3,28,1,Total Knee Replacement (unilateral),done,2026-12-15 08:55:31.088+05:30,2026-12-15 06:55:31.099+05:30,2026-12-15 06:55:31.101+05:30,2,,Spinal,"Cemented TKR, medial parapatellar approach. Tourniquet 70 min.","IV antibiotics, enoxaparin, physio D1",2,2026-12-15 06:55:31.089317+05:30
+4,30,3,ACL Reconstruction (arthroscopic),planned,2026-12-18 08:55:31.156+05:30,,,2,,Spinal,,,2,2026-12-17 06:55:31.157353+05:30
+5,41,4,Fracture Fixation – ORIF,planned,2026-12-19 10:17:31.505+05:30,,,2,,Regional block,,,2,2026-12-18 10:17:31.506325+05:30

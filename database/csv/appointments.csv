@@ -1,0 +1,7 @@
+id,patient_id,name,phone,dept_id,doctor_id,appt_date,slot,reason,status,source,encounter_id,created_at
+1,,Ganesh Rao,9701100001,1,2,2026-12-18,evening,Knee pain,requested,website,,2026-12-18 06:55:31.717189+05:30
+2,,Pooja Sharma,9701100002,2,3,2026-12-18,afternoon,Fertility consultation,requested,website,,2026-12-18 06:55:31.720373+05:30
+3,,Kumari Devi,9701100003,1,2,2026-12-19,morning,Back pain,requested,website,,2026-12-18 06:55:31.722565+05:30
+4,,Ramya Krishna,9701100004,2,3,2026-12-19,morning,IVF second opinion,requested,website,,2026-12-18 06:55:31.7246+05:30
+5,,Sunil Kumar,9701100005,1,2,2026-12-20,evening,Sports injury,requested,website,,2026-12-18 06:55:31.727815+05:30
+6,50,Lokesh Varma,9849010045,1,2,2026-12-19,morning,Shoulder dislocation follow-up,requested,website,,2026-12-18 06:55:31.729663+05:30

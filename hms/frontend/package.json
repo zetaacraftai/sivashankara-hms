@@ -1,0 +1,27 @@
+{
+  "name": "shivashankara-hms-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource/figtree": "^5.3.1",
+    "@fontsource/noto-sans-telugu": "^5.3.1",
+    "@fontsource/sora": "^5.3.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.6",
+    "socket.io-client": "^4.8.4"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@vitejs/plugin-react": "^4.7.0",
+    "bcryptjs": "^3.0.3",
+    "vite": "^5.4.21",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shivashankara Hospital — Orthopaedics, IVF & Fertility, Paediatrics</title>
+  <meta name="description" content="Shivashankara Hospital: joint replacement, arthroscopy and trauma care; IVF, ICSI and fertility treatment; and paediatric care. Book an appointment online." />
+  <meta name="theme-color" content="#0EA5E9" />
+  <link rel="icon" href="assets/favicon.svg" />
+  <!--STYLE-->
+</head>
+<body>
+  <a class="skip" href="#book" data-i18n="skip">Skip to appointment booking</a>
+
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="logo" href="#" aria-label="Shivashankara Hospital home">
+        <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="#fff"/></svg></span>
+        <span><b>Shivashankara</b><small data-i18n="hospital">Hospital</small></span>
+      </a>
+      <nav class="menu" aria-label="Main">
+        <a href="#ortho" data-i18n="nav_ortho">Orthopaedics</a>
+        <a href="#ivf" data-i18n="nav_ivf">IVF & Fertility</a>
+        <a href="#paed" data-i18n="nav_paed">Paediatrics</a>
+        <a href="#doctors" data-i18n="nav_doctors">Doctors</a>
+        <a href="#visit" data-i18n="nav_visit">Visit us</a>
+      </nav>
+      <div class="top-actions">
+        <div class="lang" role="group" aria-label="Language">
+          <button type="button" data-lang="en">EN</button><button type="button" data-lang="te">తెలుగు</button>
+        </div>
+        <a class="btn ghost hide-sm" data-portal data-i18n="portal">Patient login</a>
+        <a class="btn ink" href="#book" data-i18n="book">Book appointment</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero: the two specialities side by side -->
+    <section class="hero" aria-label="Our specialities">
+      <div class="hero-half ortho">
+        <div class="hero-word" aria-hidden="true">Move</div>
+        <div class="hero-copy">
+          <p class="hero-dept" data-i18n="ortho_name">Orthopaedics</p>
+          <h1 data-i18n="hero_ortho">Walk, climb and play again — without joint pain.</h1>
+          <p data-i18n="hero_ortho_p">Knee and hip replacement, keyhole (arthroscopic) surgery, sports injuries, spine care and round-the-clock fracture treatment.</p>
+          <a class="btn sky" href="#book" data-book="ORTHO" data-i18n="book_ortho">Book an ortho consultation</a>
+        </div>
+      </div>
+      <div class="hero-half ivf">
+        <div class="hero-word" aria-hidden="true">Begin</div>
+        <div class="hero-copy">
+          <p class="hero-dept" data-i18n="ivf_name">IVF & Fertility</p>
+          <h1 data-i18n="hero_ivf">Start the family you have been hoping for.</h1>
+          <p data-i18n="hero_ivf_p">Evaluation for both partners, IUI, IVF and ICSI, embryo freezing and care until your pregnancy is confirmed — in a private, unhurried setting.</p>
+          <a class="btn blush" href="#book" data-book="IVF" data-i18n="book_ivf">Book a fertility consultation</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live OPD status from the HMS (hidden if not connected) -->
+    <section class="live" id="live" hidden aria-live="polite">
+      <div class="wrap live-in">
+        <span class="live-dot" data-i18n="live">Live at the OPD</span>
+        <div class="live-list" id="live-list"></div>
+        <a class="live-link" data-portal data-i18n="live_link">Track your own token</a>
+      </div>
+    </section>
+
+    <section class="band" aria-label="Emergency">
+      <div class="wrap band-in">
+        <p><b data-i18n="er_title">Fracture or accident? Our emergency is open 24 hours.</b> <span data-i18n="er_p">Emergency patients are admitted directly — no OPD queue.</span></p>
+        <a class="btn danger" data-er-phone href="#"><span data-i18n="er_call">Call emergency</span> <span data-er-number></span></a>
+      </div>
+    </section>
+
+    <!-- Orthopaedics -->
+    <section id="ortho" class="dept d-ortho">
+      <div class="wrap">
+        <div class="dept-head">
+          <h2 data-i18n="ortho_h">Orthopaedics</h2>
+          <p data-i18n="ortho_lead">From a sprained ankle to a complete knee replacement, your treatment is planned around getting you back on your feet.</p>
+        </div>
+        <div class="svc">
+          <article><h3 data-i18n="o1">Knee & hip replacement</h3><p data-i18n="o1p">For advanced arthritis that no longer responds to medicines or physiotherapy. Most patients walk with support the day after surgery.</p></article>
+          <article><h3 data-i18n="o2">Arthroscopy & sports injuries</h3><p data-i18n="o2p">Keyhole repair of ligament (ACL), meniscus and shoulder injuries through small cuts, with a faster return to sport.</p></article>
+          <article><h3 data-i18n="o3">Fractures & trauma</h3><p data-i18n="o3p">Plaster, plating and fixation for broken bones, day or night, with X-ray, CT and theatre on site.</p></article>
+          <article><h3 data-i18n="o4">Spine care</h3><p data-i18n="o4p">Back and neck pain, slipped disc and nerve compression — conservative treatment first, surgery only when needed.</p></article>
+          <article><h3 data-i18n="o5">Bone health</h3><p data-i18n="o5p">Osteoporosis, vitamin D and calcium assessment to prevent fractures in older adults.</p></article>
+          <article><h3 data-i18n="o6">Physiotherapy & rehab</h3><p data-i18n="o6p">Guided exercise after injury or surgery so the result lasts.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- IVF -->
+    <section id="ivf" class="dept d-ivf">
+      <div class="wrap">
+        <div class="dept-head">
+          <h2 data-i18n="ivf_h">IVF & Fertility</h2>
+          <p data-i18n="ivf_lead">Infertility is common and often treatable. We look at both partners, explain every option plainly, and start with the simplest treatment that can work.</p>
+        </div>
+        <ol class="path" aria-label="The IVF path">
+          <li><b data-i18n="s1">First consultation</b><span data-i18n="s1p">History and plan for the couple</span></li>
+          <li><b data-i18n="s2">Tests for both</b><span data-i18n="s2p">Hormones, scan, semen analysis</span></li>
+          <li><b data-i18n="s3">Stimulation</b><span data-i18n="s3p">Injections with follicle scans</span></li>
+          <li><b data-i18n="s4">Egg pick-up</b><span data-i18n="s4p">Day-care procedure under sedation</span></li>
+          <li><b data-i18n="s5">Embryo transfer</b><span data-i18n="s5p">Fresh or frozen, painless</span></li>
+          <li><b data-i18n="s6">Pregnancy test</b><span data-i18n="s6p">Beta hCG about two weeks later</span></li>
+        </ol>
+        <div class="svc">
+          <article><h3 data-i18n="i1">Fertility evaluation</h3><p data-i18n="i1p">AMH, hormone profile, ultrasound and semen analysis to find the cause.</p></article>
+          <article><h3 data-i18n="i2">IUI</h3><p data-i18n="i2p">A simple first step for many couples, done in the clinic.</p></article>
+          <article><h3 data-i18n="i3">IVF & ICSI</h3><p data-i18n="i3p">Eggs and sperm brought together in our embryology lab, with embryos grown to day 5 where suitable.</p></article>
+          <article><h3 data-i18n="i4">Embryo & egg freezing</h3><p data-i18n="i4p">Vitrification to preserve embryos for a later transfer or to protect future fertility.</p></article>
+          <article><h3 data-i18n="i5">Hysteroscopy & laparoscopy</h3><p data-i18n="i5p">Day-care keyhole procedures to check and treat the uterus and tubes.</p></article>
+          <article><h3 data-i18n="i6">Early pregnancy care</h3><p data-i18n="i6p">Support medicines and scans until the pregnancy is well established.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Paediatrics -->
+    <section id="paed" class="dept d-paed">
+      <div class="wrap paed">
+        <div>
+          <h2 data-i18n="paed_h">Paediatrics</h2>
+          <p data-i18n="paed_lead">Care for newborns, infants and children: fevers and infections, asthma and allergies, growth and development checks, vaccinations and in-patient care in a dedicated children's ward.</p>
+        </div>
+        <a class="btn lilac" href="#book" data-book="PAED" data-i18n="book_paed">Book a child consultation</a>
+      </div>
+    </section>
+
+    <!-- Doctors -->
+    <section id="doctors" class="doctors">
+      <div class="wrap">
+        <h2 data-i18n="doctors_h">Our doctors</h2>
+        <div class="doc-grid" id="doc-grid"></div>
+      </div>
+    </section>
+
+    <!-- Booking -->
+    <section id="book" class="book">
+      <div class="wrap book-in">
+        <div class="book-side">
+          <h2 data-i18n="book_h">Book an appointment</h2>
+          <p data-i18n="book_p">Choose a department and day. We confirm on WhatsApp, and on the day you get a token number you can track from your phone.</p>
+          <ul class="facts">
+            <li data-hours></li>
+            <li data-i18n="f2">Emergency: open 24 hours, every day</li>
+            <li data-i18n="f3">Bring earlier reports and current medicines</li>
+          </ul>
+        </div>
+        <form class="book-form" id="book-form" novalidate>
+          <div class="seg-dept" role="radiogroup" aria-label="Department" id="dept-pick"></div>
+          <div class="g2">
+            <label><span data-i18n="l_name">Patient name</span><input name="name" required autocomplete="name" /></label>
+            <label><span data-i18n="l_phone">Mobile (WhatsApp)</span><input name="phone" required inputmode="numeric" maxlength="10" autocomplete="tel-national" /></label>
+          </div>
+          <div class="g2">
+            <label><span data-i18n="l_doctor">Doctor</span><select name="doctor_id" id="doc-select"><option value="" data-i18n="any_doc">Any available doctor</option></select></label>
+            <label><span data-i18n="l_date">Date</span><input name="date" type="date" required /></label>
+          </div>
+          <div class="slots" role="radiogroup" aria-label="Time">
+            <label><input type="radio" name="slot" value="morning" checked /><span data-i18n="morning">Morning</span></label>
+            <label><input type="radio" name="slot" value="afternoon" /><span data-i18n="afternoon">Afternoon</span></label>
+            <label><input type="radio" name="slot" value="evening" /><span data-i18n="evening">Evening</span></label>
+          </div>
+          <label><span data-i18n="l_reason">What is the problem? (optional)</span><input name="reason" maxlength="250" /></label>
+          <p class="form-msg" id="form-msg" role="status"></p>
+          <button class="btn ink lg" type="submit" data-i18n="book_submit">Request appointment</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Visit -->
+    <section id="visit" class="visit">
+      <div class="wrap visit-in">
+        <div>
+          <h2 data-i18n="visit_h">Visit us</h2>
+          <p class="addr" data-addr></p>
+          <p><span data-i18n="frontdesk">Front desk</span>: <a data-phone></a></p>
+          <p><a class="btn ghost" data-wa target="_blank" rel="noopener" data-i18n="wa">Message us on WhatsApp</a></p>
+        </div>
+        <div class="map" id="map"><span data-i18n="map">Map will appear here</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <span>© <span id="yr"></span> Shivashankara Hospital</span>
+      <span><a data-portal data-i18n="portal">Patient login</a> · <a href="#book" data-i18n="book">Book appointment</a></span>
+    </div>
+  </footer>
+
+  <!--SCRIPT-->
+</body>
+</html>

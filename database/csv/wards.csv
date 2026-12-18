@@ -1,0 +1,8 @@
+id,name,ward_type,dept_id,daily_rate
+1,Ortho General Ward,general,1,120000
+2,IVF & Women's Ward,general,2,150000
+3,Paediatric Ward,general,3,100000
+4,Semi-Private,semi,,250000
+5,Private Suite,private,,450000
+6,ICU,icu,,800000
+7,Emergency,er,,150000

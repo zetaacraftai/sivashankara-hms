@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-demo/
+dist-demo-single/
+hms/backend/storage/
+.env
+backups/
+.DS_Store

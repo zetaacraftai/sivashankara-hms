@@ -1,0 +1,14 @@
+id,role,dept_id,full_name,phone,email,demo_password,reg_no,qualification,designation,consult_fee,is_active,created_at
+1,admin,,Hospital Admin,9000000001,admin@shivashankara.in,Shiva@123,,,Administrator,,t,2026-12-18 06:55:27.321286+05:30
+2,doctor,1,Dr. Shivashankar Rao,9000000010,ortho1@shivashankara.in,Shiva@123,KMC-45120,"MS (Ortho), FIJR",Chief Orthopaedic Surgeon,,t,2026-12-18 06:55:27.322084+05:30
+3,doctor,2,Dr. Lakshmi Priya,9000000020,ivf1@shivashankara.in,Shiva@123,APMC-66210,"MS (OBG), FRM",Chief Fertility Specialist,,t,2026-12-18 06:55:27.322732+05:30
+4,receptionist,,Anitha (Front Desk),9000000040,reception@shivashankara.in,Shiva@123,,,Front Office,,t,2026-12-18 06:55:27.323044+05:30
+5,receptionist,,Suresh (Front Desk),9000000041,reception2@shivashankara.in,Shiva@123,,,Front Office,,t,2026-12-18 06:55:27.323508+05:30
+6,nurse,1,Sr. Mary (Ortho Ward),9000000050,nurse.ortho@shivashankara.in,Shiva@123,,BSc Nursing,Ward In-charge,,t,2026-12-18 06:55:27.323935+05:30
+7,nurse,2,Sr. Padma (IVF),9000000051,nurse.ivf@shivashankara.in,Shiva@123,,GNM,IVF Coordinator,,t,2026-12-18 06:55:27.324291+05:30
+8,nurse,3,Sr. Kavya (Paeds),9000000052,nurse.paed@shivashankara.in,Shiva@123,,BSc Nursing,Staff Nurse,,t,2026-12-18 06:55:27.324547+05:30
+9,lab_tech,,Ramesh (Lab),9000000060,lab@shivashankara.in,Shiva@123,,DMLT,Lab Technician,,t,2026-12-18 06:55:27.324819+05:30
+10,lab_tech,2,Divya (Embryology),9000000061,embryo@shivashankara.in,Shiva@123,,MSc Clinical Embryology,Embryologist,,t,2026-12-18 06:55:27.325018+05:30
+11,radiology_tech,,Venkat (Radiology),9000000070,radiology@shivashankara.in,Shiva@123,,BSc MIT,Radiographer,,t,2026-12-18 06:55:27.325388+05:30
+12,pharmacist,,Prasad (Pharmacy),9000000080,pharmacy@shivashankara.in,Shiva@123,,B.Pharm,Pharmacist,,t,2026-12-18 06:55:27.325639+05:30
+13,billing,,Neelima (Accounts),9000000090,billing@shivashankara.in,Shiva@123,,B.Com,Billing Executive,,t,2026-12-18 06:55:27.325822+05:30

@@ -1,0 +1,8 @@
+encounter_id,source,bed_id,admitted_at,provisional_dx,attendant_name,attendant_phone,expected_discharge,discharged_at,discharge_type,referred_to,discharge_summary
+18,opd,1,2026-11-25 06:55:30.492173+05:30,"Primary OA right knee, grade IV",Son,9849010017,,2026-11-29 06:55:30.550898+05:30,home,,Total Knee Replacement done. Walking with walker. Suture removal on day 14. Physio daily.
+20,opd,1,2026-11-29 06:55:30.600891+05:30,Fracture neck of femur (left),Son,9849010018,,2026-12-04 06:55:30.651552+05:30,home,,Total Hip Replacement done. Walking with walker. Suture removal on day 14. Physio daily.
+22,opd,1,2026-12-10 06:55:30.69952+05:30,Fracture neck of femur with cardiac concerns,Son,9849010019,,2026-12-11 06:55:30.723989+05:30,referred,NIMS Hyderabad – cardiology clearance & surgery,"Stabilised, referred with records"
+28,opd,1,2026-12-15 06:55:31.045413+05:30,Primary OA left knee,Wife,9849020028,,,,,
+30,opd,66,2026-12-17 06:55:31.129554+05:30,ACL tear right knee,Wife,9849020029,,,,,
+41,opd,2,2026-12-18 10:17:31.497938+05:30,Distal radius fracture,Husband,9849088001,,,,,
+42,emergency,96,2026-12-18 10:29:31.525512+05:30,Closed fracture shaft of tibia (right),Brother,9849077002,,,,,

@@ -1,0 +1,6 @@
+id,female_patient_id,male_patient_id,married_years,infertility_type,notes,created_at
+1,20,21,6,primary,,2026-11-24 06:55:30.73959+05:30
+2,22,23,4,primary,,2026-12-08 06:55:30.821368+05:30
+3,24,25,8,secondary,,2026-11-28 06:55:30.889236+05:30
+4,26,27,5,primary,,2026-12-15 06:55:30.963232+05:30
+5,44,,2,primary,,2026-12-18 11:17:31.558374+05:30

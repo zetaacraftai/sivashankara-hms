@@ -1,0 +1,27 @@
+# One command:  docker compose up -d --build
+#   HMS app      → http://localhost:4000          (staff logins; demo accounts listed on the login page)
+#   Website      → http://localhost:4000/site
+#   Patient app  → http://localhost:4000/portal   ·  Waiting-room TV → http://localhost:4000/display
+#   Database     → localhost:5432, db ssh_hms, user postgres, password postgres (pgAdmin / DBeaver)
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: ssh_hms }
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 3s, retries: 20 }
+    restart: unless-stopped
+  hms:
+    build: { context: ., dockerfile: hms/Dockerfile }
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/ssh_hms
+      JWT_SECRET: ${JWT_SECRET:-change-me}
+      CORS_ORIGINS: "*"
+      SAMPLE_DATA: ${SAMPLE_DATA:-1}
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_ID: ${WHATSAPP_PHONE_ID:-}
+    ports: ["4000:4000"]
+    volumes: [reports:/app/hms/backend/storage]
+    depends_on: { db: { condition: service_healthy } }
+    restart: unless-stopped
+volumes: { pgdata: {}, reports: {} }

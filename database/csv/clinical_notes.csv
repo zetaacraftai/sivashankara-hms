@@ -1,0 +1,67 @@
+id,encounter_id,patient_id,author_id,note_type,vitals,complaints,findings,diagnosis,icd10,plan,created_at
+1,1,1,2,consult,"{""bp"": ""124/80"", ""pulse"": 78}",Neck pain for 3 weeks,,Cervical spondylosis,,Medicines and exercises,2026-11-22 06:55:29.737596+05:30
+2,2,2,2,consult,"{""bp"": ""124/80"", ""pulse"": 78}",Heel pain on waking,,Plantar fasciitis,,Medicines and exercises,2026-11-24 06:55:29.755646+05:30
+3,3,3,2,consult,"{""bp"": ""124/80"", ""pulse"": 78}",Ankle twisted while playing,,Grade I ankle sprain,,Medicines and exercises,2026-11-27 06:55:29.770726+05:30
+4,4,4,2,consult,"{""bp"": ""124/80"", ""pulse"": 78}",Shoulder pain lifting arm,,Frozen shoulder (early),,Medicines and exercises,2026-12-03 06:55:29.788671+05:30
+5,5,5,3,consult,"{""bp"": ""124/80"", ""pulse"": 78}","Irregular periods, planning pregnancy",,PCOS – lifestyle and ovulation induction plan,,Medicines and exercises,2026-12-06 06:55:29.803667+05:30
+6,6,6,2,consult,"{""bp"": ""124/80"", ""pulse"": 78}",Tennis elbow pain,,Lateral epicondylitis,,Medicines and exercises,2026-12-09 06:55:29.821132+05:30
+7,7,7,2,consult,"{""bp"": ""130/84"", ""pulse"": 80}",Both knees pain on climbing stairs,Examined,"Osteoarthritis both knees, Vit D deficiency?",,,2026-11-21 06:55:29.83677+05:30
+8,7,7,2,revisit,,,,"Osteoarthritis both knees, Vit D deficiency",,"Medicines, review in 2 weeks",2026-11-21 06:55:29.879304+05:30
+9,8,8,2,consult,"{""bp"": ""130/84"", ""pulse"": 80}",Low back pain radiating to left leg,Examined,L4-L5 disc prolapse?,,,2026-11-23 06:55:29.91282+05:30
+10,8,8,2,revisit,,,,L4-L5 disc prolapse – conservative,,"Medicines, review in 2 weeks",2026-11-23 06:55:29.950055+05:30
+11,9,9,2,consult,"{""bp"": ""130/84"", ""pulse"": 80}","Joint pains, morning stiffness",Examined,Inflammatory arthritis?,,,2026-11-26 06:55:29.982414+05:30
+12,9,9,2,revisit,,,,Inflammatory arthritis – rule out RA,,"Medicines, review in 2 weeks",2026-11-26 06:55:30.044766+05:30
+13,10,10,2,consult,"{""bp"": ""130/84"", ""pulse"": 80}","Back pain, height loss",Examined,Osteoporotic spine?,,,2026-11-28 06:55:30.077072+05:30
+14,10,10,2,revisit,,,,Osteoporotic spine,,"Medicines, review in 2 weeks",2026-11-28 06:55:30.110775+05:30
+15,11,11,2,consult,"{""bp"": ""130/84"", ""pulse"": 80}",Shoulder pain at night,Examined,Rotator cuff tendinitis?,,,2026-12-01 06:55:30.143399+05:30
+16,11,11,2,revisit,,,,Rotator cuff tendinitis,,"Medicines, review in 2 weeks",2026-12-01 06:55:30.166868+05:30
+17,12,12,3,consult,"{""bp"": ""130/84"", ""pulse"": 80}",Unable to conceive 3 years,Examined,Primary infertility?,,,2026-12-02 06:55:30.191943+05:30
+18,12,12,3,revisit,,,,"Primary infertility – evaluation complete, plan IUI",,"Medicines, review in 2 weeks",2026-12-02 06:55:30.227756+05:30
+19,13,13,2,consult,"{""bp"": ""130/84"", ""pulse"": 80}",Knee swelling,Examined,Gouty arthritis knee?,,,2026-12-05 06:55:30.248945+05:30
+20,13,13,2,revisit,,,,Gouty arthritis knee,,"Medicines, review in 2 weeks",2026-12-05 06:55:30.275797+05:30
+21,14,14,3,consult,"{""bp"": ""130/84"", ""pulse"": 80}",Secondary infertility 2 years,Examined,"Secondary infertility, tubal check advised?",,,2026-12-07 06:55:30.296428+05:30
+22,14,14,3,revisit,,,,"Secondary infertility, tubal check advised",,"Medicines, review in 2 weeks",2026-12-07 06:55:30.335333+05:30
+23,15,15,2,consult,"{""bp"": ""130/84"", ""pulse"": 80}",Pain and clicking in knee after sports,Examined,ACL tear?,,,2026-12-10 06:55:30.354525+05:30
+24,15,15,2,revisit,,,,ACL tear – planned for reconstruction later,,"Medicines, review in 2 weeks",2026-12-10 06:55:30.379524+05:30
+25,16,16,2,consult,"{""bp"": ""130/84"", ""pulse"": 80}",Hand numbness at night,Examined,Carpal tunnel syndrome?,,,2026-12-14 06:55:30.412256+05:30
+26,16,16,2,revisit,,,,Carpal tunnel syndrome,,"Medicines, review in 2 weeks",2026-12-14 06:55:30.442169+05:30
+27,17,17,2,consult,,"Right knee pain 2 years, unable to walk 200 m",,"Primary OA right knee, grade IV",,,2026-11-29 06:55:30.465184+05:30
+28,17,17,2,revisit,,,,"Primary OA right knee, grade IV",,Admit for Total Knee Replacement,2026-11-29 06:55:30.492173+05:30
+29,18,17,2,op_note,,,Total Knee Replacement done under spinal anaesthesia. Uneventful.,,,"IV antibiotics 48 h, DVT prophylaxis, physio from day 1",2026-11-29 06:55:30.527111+05:30
+30,18,17,2,ip_daily,"{""bp"": ""128/78"", ""temp"": 99, ""pulse"": 82}",,"POD1: comfortable, drain 90 ml, started physio",,,Continue antibiotics,2026-11-29 06:55:30.530336+05:30
+31,18,17,6,nursing,"{""bp"": ""122/76"", ""spo2"": 98, ""pulse"": 76}",,"Wound dry, mobilised with walker",,,,2026-11-29 06:55:30.532485+05:30
+32,18,17,2,discharge_summary,,,,"Primary OA right knee, grade IV",,Total Knee Replacement done. Walking with walker. Suture removal on day 14. Physio daily.,2026-11-29 06:55:30.550898+05:30
+33,19,18,2,consult,,"Fall at home, unable to stand",,Fracture neck of femur (left),,,2026-12-04 06:55:30.571568+05:30
+34,19,18,2,revisit,,,,Fracture neck of femur (left),,Admit for Total Hip Replacement,2026-12-04 06:55:30.600891+05:30
+35,20,18,2,op_note,,,Total Hip Replacement done under spinal anaesthesia. Uneventful.,,,"IV antibiotics 48 h, DVT prophylaxis, physio from day 1",2026-12-04 06:55:30.63216+05:30
+36,20,18,2,ip_daily,"{""bp"": ""128/78"", ""temp"": 99, ""pulse"": 82}",,"POD1: comfortable, drain 90 ml, started physio",,,Continue antibiotics,2026-12-04 06:55:30.634702+05:30
+37,20,18,6,nursing,"{""bp"": ""122/76"", ""spo2"": 98, ""pulse"": 76}",,"Wound dry, mobilised with walker",,,,2026-12-04 06:55:30.636539+05:30
+38,20,18,2,discharge_summary,,,,Fracture neck of femur (left),,Total Hip Replacement done. Walking with walker. Suture removal on day 14. Physio daily.,2026-12-04 06:55:30.651552+05:30
+39,21,19,2,consult,,"Fall, hip pain, breathlessness",,Fracture neck of femur with cardiac concerns,,,2026-12-11 06:55:30.671963+05:30
+40,21,19,2,revisit,,,,Fracture neck of femur with cardiac concerns,,"Admit, stabilise",2026-12-11 06:55:30.69952+05:30
+41,22,19,2,discharge_summary,,,,,,"Stabilised, referred with records",2026-12-11 06:55:30.723989+05:30
+42,23,20,3,consult,,Infertility 6 yrs,,primary infertility – evaluate,,,2026-11-24 06:55:30.756672+05:30
+43,23,20,3,revisit,,,,Primary infertility,,antagonist protocol IVF,2026-11-24 06:55:30.796597+05:30
+44,24,22,3,consult,,Infertility 4 yrs,,primary infertility – evaluate,,,2026-12-08 06:55:30.830917+05:30
+45,24,22,3,revisit,,,,Primary infertility,,antagonist protocol IVF,2026-12-08 06:55:30.869043+05:30
+46,25,24,3,consult,,Infertility 8 yrs,,secondary infertility – evaluate,,,2026-11-28 06:55:30.899158+05:30
+47,25,24,3,revisit,,,,Secondary infertility,,long agonist protocol IVF,2026-11-28 06:55:30.938672+05:30
+48,26,26,3,consult,,Infertility 5 yrs,,primary infertility – evaluate,,,2026-12-15 06:55:30.973526+05:30
+49,26,26,3,revisit,,,,Primary infertility,,FET protocol IVF,2026-12-15 06:55:31.011194+05:30
+50,27,28,2,consult,,"Severe left knee pain, deformity",,Primary OA left knee,,Total Knee Replacement,2026-12-15 06:55:31.045413+05:30
+51,28,28,2,op_note,,,"Cemented TKR, medial parapatellar approach. Tourniquet 70 min.",,,"IV antibiotics, enoxaparin, physio D1",2026-12-15 06:55:31.101127+05:30
+52,28,28,2,ip_daily,"{""bp"": ""134/82"", ""temp"": 99.2, ""pulse"": 84}",,"POD1: pain 4/10, drain 120 ml",,,Remove drain tomorrow,2026-12-15 06:55:31.103732+05:30
+53,28,28,6,nursing,"{""bp"": ""126/80"", ""spo2"": 97, ""pulse"": 78}",,Walked 10 m with walker,,,,2026-12-15 06:55:31.105452+05:30
+54,29,29,2,consult,,Knee gave way playing cricket,,ACL tear right knee,,ACL Reconstruction,2026-12-17 06:55:31.129554+05:30
+55,30,29,6,nursing,"{""bp"": ""118/74"", ""pulse"": 72}",,"NPO from midnight, consent signed",,,,2026-12-17 06:55:31.160984+05:30
+56,31,30,2,consult,,Low back pain after lifting,,Mechanical low back pain,,,2026-12-18 08:29:31.296415+05:30
+57,32,31,2,consult,,Finger injury,,Finger sprain,,,2026-12-18 08:41:31.317535+05:30
+58,33,32,2,consult,,"Knee pain, review",,OA knee – medical management,,,2026-12-18 08:53:31.335563+05:30
+59,34,33,3,consult,,PCOS follow-up,,PCOS on ovulation induction,,,2026-12-18 09:05:31.347451+05:30
+60,35,34,2,consult,,Swollen knee after fall,,,,,2026-12-18 09:17:31.359089+05:30
+61,36,35,3,consult,,"Planning pregnancy, irregular cycles",,,,,2026-12-18 09:29:31.385956+05:30
+62,37,36,2,consult,,Back pain with tingling,,,,,2026-12-18 09:41:31.417438+05:30
+63,38,37,3,consult,,Infertility work-up,,,,,2026-12-18 09:53:31.439078+05:30
+64,39,38,2,consult,,Hip pain on walking,,,,,2026-12-18 10:05:31.473146+05:30
+65,40,39,2,consult,,,,Distal radius fracture (right),,ORIF,2026-12-18 10:17:31.497938+05:30
+66,42,40,6,nursing,"{""bp"": ""110/70"", ""spo2"": 97, ""pulse"": 104}",,"Splint applied, IV line secured, analgesic given",,,,2026-12-18 10:29:31.5335+05:30

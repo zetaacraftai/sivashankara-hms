@@ -1,0 +1,127 @@
+id,channel,to_phone,template,payload,status,provider_id,at
+1,whatsapp,919849010001,token_issued,"{""lang"": ""te"", ""params"": [""Padmavathi Gudla"", ""1"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.727523+05:30
+2,whatsapp,919849010001,your_turn,"{""lang"": ""te"", ""params"": [""Padmavathi Gudla"", ""1"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.734624+05:30
+3,whatsapp,919849010002,token_issued,"{""lang"": ""te"", ""params"": [""Narasimha Murthy"", ""2"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.748658+05:30
+4,whatsapp,919849010002,your_turn,"{""lang"": ""te"", ""params"": [""Narasimha Murthy"", ""2"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.753531+05:30
+5,whatsapp,919849010003,token_issued,"{""lang"": ""en"", ""params"": [""Manikanta Yadav"", ""3"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.765029+05:30
+6,whatsapp,919849010003,your_turn,"{""lang"": ""en"", ""params"": [""Manikanta Yadav"", ""3"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.768375+05:30
+7,whatsapp,919849010004,token_issued,"{""lang"": ""en"", ""params"": [""Sujatha Mandava"", ""4"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.783609+05:30
+8,whatsapp,919849010004,your_turn,"{""lang"": ""en"", ""params"": [""Sujatha Mandava"", ""4"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.786824+05:30
+9,whatsapp,919849010005,token_issued,"{""lang"": ""te"", ""params"": [""Divya Sree Tummala"", ""1"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:29.799034+05:30
+10,whatsapp,919849010005,your_turn,"{""lang"": ""te"", ""params"": [""Divya Sree Tummala"", ""1"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:29.802035+05:30
+11,whatsapp,919849010006,token_issued,"{""lang"": ""en"", ""params"": [""Bhavani Shankar"", ""5"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.815755+05:30
+12,whatsapp,919849010006,your_turn,"{""lang"": ""en"", ""params"": [""Bhavani Shankar"", ""5"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.819839+05:30
+13,whatsapp,919849010007,token_issued,"{""lang"": ""en"", ""params"": [""Lakshmi Devi Koppula"", ""6"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.831911+05:30
+14,whatsapp,919849010007,your_turn,"{""lang"": ""en"", ""params"": [""Lakshmi Devi Koppula"", ""6"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.835006+05:30
+15,whatsapp,919849010007,reports_ready,"{""lang"": ""en"", ""params"": [""Lakshmi Devi Koppula"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.872694+05:30
+16,whatsapp,919849010007,your_turn,"{""lang"": ""en"", ""params"": [""Lakshmi Devi Koppula"", ""6"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.876927+05:30
+17,whatsapp,919849010008,token_issued,"{""lang"": ""te"", ""params"": [""Venkata Ramana Chari"", ""7"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.906046+05:30
+18,whatsapp,919849010008,your_turn,"{""lang"": ""te"", ""params"": [""Venkata Ramana Chari"", ""7"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.909996+05:30
+19,whatsapp,919849010008,reports_ready,"{""lang"": ""te"", ""params"": [""Venkata Ramana Chari"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.944328+05:30
+20,whatsapp,919849010008,your_turn,"{""lang"": ""te"", ""params"": [""Venkata Ramana Chari"", ""7"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.947912+05:30
+21,whatsapp,919849010009,token_issued,"{""lang"": ""te"", ""params"": [""Satyanarayana Gupta"", ""8"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.976925+05:30
+22,whatsapp,919849010009,your_turn,"{""lang"": ""te"", ""params"": [""Satyanarayana Gupta"", ""8"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:29.980583+05:30
+23,whatsapp,919849010009,reports_ready,"{""lang"": ""te"", ""params"": [""Satyanarayana Gupta"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.038277+05:30
+24,whatsapp,919849010009,your_turn,"{""lang"": ""te"", ""params"": [""Satyanarayana Gupta"", ""8"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.041711+05:30
+25,whatsapp,919849010010,token_issued,"{""lang"": ""te"", ""params"": [""Rajeswari Kolli"", ""9"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.072259+05:30
+26,whatsapp,919849010010,your_turn,"{""lang"": ""te"", ""params"": [""Rajeswari Kolli"", ""9"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.075313+05:30
+27,whatsapp,919849010010,reports_ready,"{""lang"": ""te"", ""params"": [""Rajeswari Kolli"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.101812+05:30
+28,whatsapp,919849010010,your_turn,"{""lang"": ""te"", ""params"": [""Rajeswari Kolli"", ""9"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.105648+05:30
+29,whatsapp,919849010011,token_issued,"{""lang"": ""en"", ""params"": [""Prasad Babu Kakani"", ""10"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.138484+05:30
+30,whatsapp,919849010011,your_turn,"{""lang"": ""en"", ""params"": [""Prasad Babu Kakani"", ""10"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.141497+05:30
+31,whatsapp,919849010011,reports_ready,"{""lang"": ""en"", ""params"": [""Prasad Babu Kakani"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.161771+05:30
+32,whatsapp,919849010011,your_turn,"{""lang"": ""en"", ""params"": [""Prasad Babu Kakani"", ""10"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.164901+05:30
+33,whatsapp,919849010012,token_issued,"{""lang"": ""te"", ""params"": [""Swapna Jasti"", ""2"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.186787+05:30
+34,whatsapp,919849010012,your_turn,"{""lang"": ""te"", ""params"": [""Swapna Jasti"", ""2"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.190008+05:30
+35,whatsapp,919849010012,reports_ready,"{""lang"": ""te"", ""params"": [""Swapna Jasti"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.222904+05:30
+36,whatsapp,919849010012,your_turn,"{""lang"": ""te"", ""params"": [""Swapna Jasti"", ""2"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.22605+05:30
+37,whatsapp,919849010013,token_issued,"{""lang"": ""te"", ""params"": [""Nagamani Peddireddy"", ""11"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.243356+05:30
+38,whatsapp,919849010013,your_turn,"{""lang"": ""te"", ""params"": [""Nagamani Peddireddy"", ""11"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.246015+05:30
+39,whatsapp,919849010013,reports_ready,"{""lang"": ""te"", ""params"": [""Nagamani Peddireddy"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.270567+05:30
+40,whatsapp,919849010013,your_turn,"{""lang"": ""te"", ""params"": [""Nagamani Peddireddy"", ""11"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.273297+05:30
+41,whatsapp,919849010014,token_issued,"{""lang"": ""en"", ""params"": [""Jyothi Lakkaraju"", ""3"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.292266+05:30
+42,whatsapp,919849010014,your_turn,"{""lang"": ""en"", ""params"": [""Jyothi Lakkaraju"", ""3"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.294869+05:30
+43,whatsapp,919849010014,reports_ready,"{""lang"": ""en"", ""params"": [""Jyothi Lakkaraju"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.331507+05:30
+44,whatsapp,919849010014,your_turn,"{""lang"": ""en"", ""params"": [""Jyothi Lakkaraju"", ""3"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.333813+05:30
+45,whatsapp,919849010015,token_issued,"{""lang"": ""en"", ""params"": [""Krishna Mohan Ravuri"", ""12"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.350581+05:30
+46,whatsapp,919849010015,your_turn,"{""lang"": ""en"", ""params"": [""Krishna Mohan Ravuri"", ""12"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.35302+05:30
+47,whatsapp,919849010015,reports_ready,"{""lang"": ""en"", ""params"": [""Krishna Mohan Ravuri"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.368479+05:30
+48,whatsapp,919849010015,your_turn,"{""lang"": ""en"", ""params"": [""Krishna Mohan Ravuri"", ""12"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.372745+05:30
+49,whatsapp,919849010016,token_issued,"{""lang"": ""te"", ""params"": [""Vijaya Lakshmi Ponnam"", ""13"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.407113+05:30
+50,whatsapp,919849010016,your_turn,"{""lang"": ""te"", ""params"": [""Vijaya Lakshmi Ponnam"", ""13"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.410396+05:30
+51,whatsapp,919849010016,reports_ready,"{""lang"": ""te"", ""params"": [""Vijaya Lakshmi Ponnam"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.436223+05:30
+52,whatsapp,919849010016,your_turn,"{""lang"": ""te"", ""params"": [""Vijaya Lakshmi Ponnam"", ""13"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.440379+05:30
+53,whatsapp,919849010017,token_issued,"{""lang"": ""te"", ""params"": [""Ramaiah Naidu"", ""14"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.46057+05:30
+54,whatsapp,919849010017,your_turn,"{""lang"": ""te"", ""params"": [""Ramaiah Naidu"", ""14"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.463509+05:30
+55,whatsapp,919849010017,reports_ready,"{""lang"": ""te"", ""params"": [""Ramaiah Naidu"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.483506+05:30
+56,whatsapp,919849010017,your_turn,"{""lang"": ""te"", ""params"": [""Ramaiah Naidu"", ""14"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.490173+05:30
+57,whatsapp,919849010017,discharged,"{""lang"": ""te"", ""params"": [""Ramaiah Naidu""]}",simulated,,2026-12-18 06:55:30.555426+05:30
+58,whatsapp,919849010018,token_issued,"{""lang"": ""te"", ""params"": [""Chandrasekhar Reddy"", ""15"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.566641+05:30
+59,whatsapp,919849010018,your_turn,"{""lang"": ""te"", ""params"": [""Chandrasekhar Reddy"", ""15"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.569668+05:30
+60,whatsapp,919849010018,reports_ready,"{""lang"": ""te"", ""params"": [""Chandrasekhar Reddy"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.593506+05:30
+61,whatsapp,919849010018,your_turn,"{""lang"": ""te"", ""params"": [""Chandrasekhar Reddy"", ""15"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.598667+05:30
+62,whatsapp,919849010018,discharged,"{""lang"": ""te"", ""params"": [""Chandrasekhar Reddy""]}",simulated,,2026-12-18 06:55:30.655521+05:30
+63,whatsapp,919849010019,token_issued,"{""lang"": ""te"", ""params"": [""Anjaneyulu Bathula"", ""16"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.665518+05:30
+64,whatsapp,919849010019,your_turn,"{""lang"": ""te"", ""params"": [""Anjaneyulu Bathula"", ""16"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.668294+05:30
+65,whatsapp,919849010019,reports_ready,"{""lang"": ""te"", ""params"": [""Anjaneyulu Bathula"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.690776+05:30
+66,whatsapp,919849010019,your_turn,"{""lang"": ""te"", ""params"": [""Anjaneyulu Bathula"", ""16"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:30.695773+05:30
+67,whatsapp,919849010019,discharged,"{""lang"": ""te"", ""params"": [""Anjaneyulu Bathula""]}",simulated,,2026-12-18 06:55:30.729166+05:30
+68,whatsapp,919849010020,token_issued,"{""lang"": ""en"", ""params"": [""Kavitha Reddy"", ""4"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.750131+05:30
+69,whatsapp,919849010020,your_turn,"{""lang"": ""en"", ""params"": [""Kavitha Reddy"", ""4"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.754336+05:30
+70,whatsapp,919849010020,reports_ready,"{""lang"": ""en"", ""params"": [""Kavitha Reddy"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.790329+05:30
+71,whatsapp,919849010020,your_turn,"{""lang"": ""en"", ""params"": [""Kavitha Reddy"", ""4"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.794947+05:30
+72,whatsapp,919849010021,token_issued,"{""lang"": ""te"", ""params"": [""Sravani Kandula"", ""5"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.826602+05:30
+73,whatsapp,919849010021,your_turn,"{""lang"": ""te"", ""params"": [""Sravani Kandula"", ""5"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.829328+05:30
+74,whatsapp,919849010021,reports_ready,"{""lang"": ""te"", ""params"": [""Sravani Kandula"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.861673+05:30
+75,whatsapp,919849010021,your_turn,"{""lang"": ""te"", ""params"": [""Sravani Kandula"", ""5"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.865106+05:30
+76,whatsapp,919849010022,token_issued,"{""lang"": ""te"", ""params"": [""Anusha Bommareddy"", ""6"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.894977+05:30
+77,whatsapp,919849010022,your_turn,"{""lang"": ""te"", ""params"": [""Anusha Bommareddy"", ""6"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.897553+05:30
+78,whatsapp,919849010022,reports_ready,"{""lang"": ""te"", ""params"": [""Anusha Bommareddy"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.932781+05:30
+79,whatsapp,919849010022,your_turn,"{""lang"": ""te"", ""params"": [""Anusha Bommareddy"", ""6"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.935625+05:30
+80,whatsapp,919849010023,token_issued,"{""lang"": ""te"", ""params"": [""Harika Pinnamaneni"", ""7"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.968868+05:30
+81,whatsapp,919849010023,your_turn,"{""lang"": ""te"", ""params"": [""Harika Pinnamaneni"", ""7"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:30.971758+05:30
+82,whatsapp,919849010023,reports_ready,"{""lang"": ""te"", ""params"": [""Harika Pinnamaneni"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:31.005448+05:30
+83,whatsapp,919849010023,your_turn,"{""lang"": ""te"", ""params"": [""Harika Pinnamaneni"", ""7"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:31.009117+05:30
+84,whatsapp,919849010024,token_issued,"{""lang"": ""en"", ""params"": [""Gopala Krishna Kotha"", ""17"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.037501+05:30
+85,whatsapp,919849010024,your_turn,"{""lang"": ""en"", ""params"": [""Gopala Krishna Kotha"", ""17"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.044131+05:30
+86,whatsapp,919849010025,token_issued,"{""lang"": ""te"", ""params"": [""Kiran Kumar Yarlagadda"", ""18"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.121767+05:30
+87,whatsapp,919849010025,your_turn,"{""lang"": ""te"", ""params"": [""Kiran Kumar Yarlagadda"", ""18"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.127966+05:30
+88,whatsapp,919849010026,token_issued,"{""lang"": ""te"", ""params"": [""Suresh Babu Kanna"", ""1"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.291555+05:30
+89,whatsapp,919849010026,your_turn,"{""lang"": ""te"", ""params"": [""Suresh Babu Kanna"", ""1"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.294762+05:30
+90,whatsapp,919849010027,token_issued,"{""lang"": ""te"", ""params"": [""Pavan Kalyan Gorantla"", ""2"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.313516+05:30
+91,whatsapp,919849010027,your_turn,"{""lang"": ""te"", ""params"": [""Pavan Kalyan Gorantla"", ""2"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.316058+05:30
+92,whatsapp,919849010028,token_issued,"{""lang"": ""te"", ""params"": [""Rama Devi Sunkara"", ""3"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.330948+05:30
+93,whatsapp,919849010028,your_turn,"{""lang"": ""te"", ""params"": [""Rama Devi Sunkara"", ""3"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.333722+05:30
+94,whatsapp,919849010029,token_issued,"{""lang"": ""en"", ""params"": [""Haritha Nallapaneni"", ""1"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:31.343405+05:30
+95,whatsapp,919849010029,your_turn,"{""lang"": ""en"", ""params"": [""Haritha Nallapaneni"", ""1"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:31.345944+05:30
+96,whatsapp,919849010030,token_issued,"{""lang"": ""te"", ""params"": [""Ajay Kumar Vallabhaneni"", ""4"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.354873+05:30
+97,whatsapp,919849010030,your_turn,"{""lang"": ""te"", ""params"": [""Ajay Kumar Vallabhaneni"", ""4"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.357608+05:30
+98,whatsapp,919849010030,reports_ready,"{""lang"": ""te"", ""params"": [""Ajay Kumar Vallabhaneni"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.376645+05:30
+99,whatsapp,919849010031,token_issued,"{""lang"": ""te"", ""params"": [""Keerthi Mareddy"", ""2"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:31.382129+05:30
+100,whatsapp,919849010031,your_turn,"{""lang"": ""te"", ""params"": [""Keerthi Mareddy"", ""2"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:31.384553+05:30
+101,whatsapp,919849010031,reports_ready,"{""lang"": ""te"", ""params"": [""Keerthi Mareddy"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:31.405477+05:30
+102,whatsapp,919849010032,token_issued,"{""lang"": ""te"", ""params"": [""Madhavi Latha Uppalapati"", ""5"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.413545+05:30
+103,whatsapp,919849010032,your_turn,"{""lang"": ""te"", ""params"": [""Madhavi Latha Uppalapati"", ""5"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.415996+05:30
+104,whatsapp,919849010033,token_issued,"{""lang"": ""te"", ""params"": [""Sowmya Ganta"", ""3"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:31.435346+05:30
+105,whatsapp,919849010033,your_turn,"{""lang"": ""te"", ""params"": [""Sowmya Ganta"", ""3"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:31.437678+05:30
+106,whatsapp,919849010034,token_issued,"{""lang"": ""en"", ""params"": [""Siva Nageswara Rao"", ""6"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.468079+05:30
+107,whatsapp,919849010034,your_turn,"{""lang"": ""en"", ""params"": [""Siva Nageswara Rao"", ""6"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.470702+05:30
+108,whatsapp,919849010035,token_issued,"{""lang"": ""te"", ""params"": [""Hemalatha Velaga"", ""7"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.48627+05:30
+109,whatsapp,919849010035,your_turn,"{""lang"": ""te"", ""params"": [""Hemalatha Velaga"", ""7"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.496037+05:30
+110,whatsapp,919849010036,token_issued,"{""lang"": ""te"", ""params"": [""Tulasi Ram Pendyala"", ""8"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.541949+05:30
+111,whatsapp,919849010037,token_issued,"{""lang"": ""te"", ""params"": [""Lalitha Kumari Bandi"", ""9"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.549989+05:30
+112,whatsapp,919849010038,token_issued,"{""lang"": ""en"", ""params"": [""Durga Prasad Mutyala"", ""10"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.556486+05:30
+113,whatsapp,919849010039,token_issued,"{""lang"": ""te"", ""params"": [""Revathi Komma"", ""4"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:31.564168+05:30
+114,whatsapp,919849010040,token_issued,"{""lang"": ""te"", ""params"": [""Saritha Achanta"", ""5"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:31.570531+05:30
+115,whatsapp,919849010041,token_issued,"{""lang"": ""te"", ""params"": [""Usha Rani Gutta"", ""6"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:31.577772+05:30
+116,whatsapp,919849010042,token_issued,"{""lang"": ""en"", ""params"": [""Naveen Chowdary"", ""11"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.58343+05:30
+117,whatsapp,919849010043,token_issued,"{""lang"": ""te"", ""params"": [""Annapurna Vadlamudi"", ""12"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.589602+05:30
+118,whatsapp,919849010043,your_turn,"{""lang"": ""te"", ""params"": [""Annapurna Vadlamudi"", ""12"", ""Dr. Shivashankar Rao""]}",simulated,,2026-12-18 06:55:31.593379+05:30
+119,whatsapp,919849010044,token_issued,"{""lang"": ""en"", ""params"": [""Shiva Parvathi Dasari"", ""7"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:31.599595+05:30
+120,whatsapp,919849010044,your_turn,"{""lang"": ""en"", ""params"": [""Shiva Parvathi Dasari"", ""7"", ""Dr. Lakshmi Priya""]}",simulated,,2026-12-18 06:55:31.603095+05:30
+121,whatsapp,919701100001,appointment,"{""lang"": ""te"", ""params"": [""#1"", ""2026-12-18"", ""Orthopaedics""]}",simulated,,2026-12-18 06:55:31.719371+05:30
+122,whatsapp,919701100002,appointment,"{""lang"": ""te"", ""params"": [""#2"", ""2026-12-18"", ""IVF & Fertility""]}",simulated,,2026-12-18 06:55:31.721821+05:30
+123,whatsapp,919701100003,appointment,"{""lang"": ""te"", ""params"": [""#3"", ""2026-12-19"", ""Orthopaedics""]}",simulated,,2026-12-18 06:55:31.723826+05:30
+124,whatsapp,919701100004,appointment,"{""lang"": ""te"", ""params"": [""#4"", ""2026-12-19"", ""IVF & Fertility""]}",simulated,,2026-12-18 06:55:31.725739+05:30
+125,whatsapp,919701100005,appointment,"{""lang"": ""te"", ""params"": [""#5"", ""2026-12-20"", ""Orthopaedics""]}",simulated,,2026-12-18 06:55:31.728959+05:30
+126,whatsapp,919849010045,appointment,"{""lang"": ""te"", ""params"": [""#6"", ""2026-12-19"", ""Orthopaedics""]}",simulated,,2026-12-18 06:55:31.730802+05:30

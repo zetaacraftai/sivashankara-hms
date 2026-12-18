@@ -1,0 +1,203 @@
+id,staff_id,action,entity,entity_id,detail,at
+1,4,login,staff,4,,2026-12-18 06:55:29.047138+05:30
+2,2,login,staff,2,,2026-12-18 06:55:29.123519+05:30
+3,3,login,staff,3,,2026-12-18 06:55:29.194063+05:30
+4,9,login,staff,9,,2026-12-18 06:55:29.269281+05:30
+5,10,login,staff,10,,2026-12-18 06:55:29.338377+05:30
+6,11,login,staff,11,,2026-12-18 06:55:29.406828+05:30
+7,12,login,staff,12,,2026-12-18 06:55:29.476039+05:30
+8,6,login,staff,6,,2026-12-18 06:55:29.545427+05:30
+9,7,login,staff,7,,2026-12-18 06:55:29.618112+05:30
+10,1,login,staff,1,,2026-12-18 06:55:29.687167+05:30
+11,4,register,patient,1,,2026-11-22 06:55:29.705001+05:30
+12,4,opd_register,encounter,1,,2026-11-22 06:55:29.730735+05:30
+13,2,consult,encounter,1,"{""decision"": ""close""}",2026-11-22 06:55:29.742169+05:30
+14,4,register,patient,2,,2026-11-24 06:55:29.744304+05:30
+15,4,opd_register,encounter,2,,2026-11-24 06:55:29.750264+05:30
+16,2,consult,encounter,2,"{""decision"": ""close""}",2026-11-24 06:55:29.758725+05:30
+17,4,register,patient,3,,2026-11-27 06:55:29.760755+05:30
+18,4,opd_register,encounter,3,,2026-11-27 06:55:29.766581+05:30
+19,2,consult,encounter,3,"{""decision"": ""close""}",2026-11-27 06:55:29.775507+05:30
+20,4,register,patient,4,,2026-12-03 06:55:29.778913+05:30
+21,4,opd_register,encounter,4,,2026-12-03 06:55:29.784404+05:30
+22,2,consult,encounter,4,"{""decision"": ""close""}",2026-12-03 06:55:29.791495+05:30
+23,4,register,patient,5,,2026-12-06 06:55:29.793734+05:30
+24,4,opd_register,encounter,5,,2026-12-06 06:55:29.800569+05:30
+25,3,consult,encounter,5,"{""decision"": ""close""}",2026-12-06 06:55:29.80672+05:30
+26,4,register,patient,6,,2026-12-09 06:55:29.809246+05:30
+27,4,opd_register,encounter,6,,2026-12-09 06:55:29.817161+05:30
+28,2,consult,encounter,6,"{""decision"": ""close""}",2026-12-09 06:55:29.825268+05:30
+29,4,register,patient,7,,2026-11-21 06:55:29.827793+05:30
+30,4,opd_register,encounter,7,,2026-11-21 06:55:29.833524+05:30
+31,2,consult,encounter,7,"{""decision"": ""investigations""}",2026-11-21 06:55:29.844859+05:30
+32,4,payment,bill,8,"{""mode"": ""card""}",2026-12-18 06:55:29.853066+05:30
+33,2,consult,encounter,7,"{""decision"": ""pharmacy""}",2026-11-21 06:55:29.883009+05:30
+34,12,dispense,prescription,7,,2026-12-18 06:55:29.898459+05:30
+35,4,register,patient,8,,2026-11-23 06:55:29.900617+05:30
+36,4,opd_register,encounter,8,,2026-11-23 06:55:29.907519+05:30
+37,2,consult,encounter,8,"{""decision"": ""investigations""}",2026-11-23 06:55:29.918003+05:30
+38,4,payment,bill,11,"{""mode"": ""cash""}",2026-12-18 06:55:29.927875+05:30
+39,2,consult,encounter,8,"{""decision"": ""pharmacy""}",2026-11-23 06:55:29.953609+05:30
+40,12,dispense,prescription,8,,2026-12-18 06:55:29.964656+05:30
+41,4,register,patient,9,,2026-11-26 06:55:29.967417+05:30
+42,4,opd_register,encounter,9,,2026-11-26 06:55:29.978773+05:30
+43,2,consult,encounter,9,"{""decision"": ""investigations""}",2026-11-26 06:55:29.987522+05:30
+44,4,payment,bill,14,"{""mode"": ""upi""}",2026-12-18 06:55:29.994303+05:30
+45,2,consult,encounter,9,"{""decision"": ""pharmacy""}",2026-11-26 06:55:30.048277+05:30
+46,12,dispense,prescription,9,,2026-12-18 06:55:30.065722+05:30
+47,4,register,patient,10,,2026-11-28 06:55:30.067523+05:30
+48,4,opd_register,encounter,10,,2026-11-28 06:55:30.073659+05:30
+49,2,consult,encounter,10,"{""decision"": ""investigations""}",2026-11-28 06:55:30.081056+05:30
+50,4,payment,bill,17,"{""mode"": ""upi""}",2026-12-18 06:55:30.085986+05:30
+51,2,consult,encounter,10,"{""decision"": ""pharmacy""}",2026-11-28 06:55:30.114153+05:30
+52,12,dispense,prescription,10,,2026-12-18 06:55:30.130511+05:30
+53,4,register,patient,11,,2026-12-01 06:55:30.134176+05:30
+54,4,opd_register,encounter,11,,2026-12-01 06:55:30.139506+05:30
+55,2,consult,encounter,11,"{""decision"": ""investigations""}",2026-12-01 06:55:30.146647+05:30
+56,4,payment,bill,20,"{""mode"": ""upi""}",2026-12-18 06:55:30.151105+05:30
+57,2,consult,encounter,11,"{""decision"": ""pharmacy""}",2026-12-01 06:55:30.169883+05:30
+58,12,dispense,prescription,11,,2026-12-18 06:55:30.178622+05:30
+59,4,register,patient,12,,2026-12-02 06:55:30.181363+05:30
+60,4,opd_register,encounter,12,,2026-12-02 06:55:30.18831+05:30
+61,3,consult,encounter,12,"{""decision"": ""investigations""}",2026-12-02 06:55:30.196283+05:30
+62,4,payment,bill,23,"{""mode"": ""upi""}",2026-12-18 06:55:30.201374+05:30
+63,3,consult,encounter,12,"{""decision"": ""pharmacy""}",2026-12-02 06:55:30.230084+05:30
+64,12,dispense,prescription,12,,2026-12-18 06:55:30.237718+05:30
+65,4,register,patient,13,,2026-12-05 06:55:30.239997+05:30
+66,4,opd_register,encounter,13,,2026-12-05 06:55:30.244505+05:30
+67,2,consult,encounter,13,"{""decision"": ""investigations""}",2026-12-05 06:55:30.252364+05:30
+68,4,payment,bill,26,"{""mode"": ""card""}",2026-12-18 06:55:30.256977+05:30
+69,2,consult,encounter,13,"{""decision"": ""pharmacy""}",2026-12-05 06:55:30.278373+05:30
+70,12,dispense,prescription,13,,2026-12-18 06:55:30.285931+05:30
+71,4,register,patient,14,,2026-12-07 06:55:30.28752+05:30
+72,4,opd_register,encounter,14,,2026-12-07 06:55:30.292888+05:30
+73,3,consult,encounter,14,"{""decision"": ""investigations""}",2026-12-07 06:55:30.302318+05:30
+74,4,payment,bill,29,"{""mode"": ""upi""}",2026-12-18 06:55:30.308411+05:30
+75,3,consult,encounter,14,"{""decision"": ""pharmacy""}",2026-12-07 06:55:30.338001+05:30
+76,12,dispense,prescription,14,,2026-12-18 06:55:30.345689+05:30
+77,4,register,patient,15,,2026-12-10 06:55:30.34738+05:30
+78,4,opd_register,encounter,15,,2026-12-10 06:55:30.351501+05:30
+79,2,consult,encounter,15,"{""decision"": ""investigations""}",2026-12-10 06:55:30.360321+05:30
+80,4,payment,bill,32,"{""mode"": ""upi""}",2026-12-18 06:55:30.363842+05:30
+81,2,consult,encounter,15,"{""decision"": ""pharmacy""}",2026-12-10 06:55:30.38332+05:30
+82,12,dispense,prescription,15,,2026-12-18 06:55:30.400467+05:30
+83,4,register,patient,16,,2026-12-14 06:55:30.401529+05:30
+84,4,opd_register,encounter,16,,2026-12-14 06:55:30.407816+05:30
+85,2,consult,encounter,16,"{""decision"": ""investigations""}",2026-12-14 06:55:30.416398+05:30
+86,4,payment,bill,35,"{""mode"": ""cash""}",2026-12-18 06:55:30.422024+05:30
+87,2,consult,encounter,16,"{""decision"": ""pharmacy""}",2026-12-14 06:55:30.444806+05:30
+88,12,dispense,prescription,16,,2026-12-18 06:55:30.454514+05:30
+89,4,register,patient,17,,2026-11-29 06:55:30.457266+05:30
+90,4,opd_register,encounter,17,,2026-11-29 06:55:30.461476+05:30
+91,2,consult,encounter,17,"{""decision"": ""investigations""}",2026-11-29 06:55:30.468784+05:30
+92,4,payment,bill,38,"{""mode"": ""card""}",2026-12-18 06:55:30.4733+05:30
+93,2,consult,encounter,17,"{""decision"": ""admit""}",2026-11-29 06:55:30.498579+05:30
+94,12,dispense,prescription,17,,2026-12-18 06:55:30.543136+05:30
+95,2,discharge,encounter,18,"{""type"": ""home""}",2026-11-15 06:55:30.554899+05:30
+96,4,payment,bill,39,"{""mode"": ""upi"", ""amount"": 145140}",2026-12-18 06:55:30.558003+05:30
+97,4,register,patient,18,,2026-11-15 06:55:30.561186+05:30
+98,4,opd_register,encounter,19,,2026-11-27 06:55:30.567519+05:30
+99,2,consult,encounter,19,"{""decision"": ""investigations""}",2026-11-27 06:55:30.575787+05:30
+100,4,payment,bill,41,"{""mode"": ""upi""}",2026-12-18 06:55:30.581043+05:30
+101,2,consult,encounter,19,"{""decision"": ""admit""}",2026-11-27 06:55:30.606364+05:30
+102,12,dispense,prescription,18,,2026-12-18 06:55:30.648091+05:30
+103,2,discharge,encounter,20,"{""type"": ""home""}",2026-11-10 06:55:30.654723+05:30
+104,4,payment,bill,42,"{""mode"": ""upi"", ""amount"": 171340}",2026-12-18 06:55:30.657762+05:30
+105,4,register,patient,19,,2026-11-27 06:55:30.660294+05:30
+106,4,opd_register,encounter,21,,2026-12-11 06:55:30.666743+05:30
+107,2,consult,encounter,21,"{""decision"": ""investigations""}",2026-12-11 06:55:30.675449+05:30
+108,4,payment,bill,44,"{""mode"": ""card""}",2026-12-18 06:55:30.682411+05:30
+109,2,consult,encounter,21,"{""decision"": ""admit""}",2026-12-11 06:55:30.707526+05:30
+110,2,discharge,encounter,22,"{""type"": ""referred""}",2026-12-01 06:55:30.729449+05:30
+111,4,payment,bill,45,"{""mode"": ""cash"", ""amount"": 6250}",2026-12-18 06:55:30.738105+05:30
+112,4,register,patient,20,,2026-11-10 06:55:30.743893+05:30
+113,4,opd_register,encounter,23,,2026-11-24 06:55:30.750942+05:30
+114,3,consult,encounter,23,"{""decision"": ""investigations""}",2026-11-24 06:55:30.762386+05:30
+115,4,payment,bill,47,"{""mode"": ""cash""}",2026-12-18 06:55:30.768302+05:30
+116,3,consult,encounter,23,"{""decision"": ""pharmacy""}",2026-11-24 06:55:30.798891+05:30
+117,12,dispense,prescription,19,,2026-12-18 06:55:30.805682+05:30
+118,3,ivf_cycle,ivf_cycles,1,,2026-12-18 06:55:30.809359+05:30
+119,4,register,patient,22,,2026-12-01 06:55:30.822676+05:30
+120,4,opd_register,encounter,24,,2026-11-18 06:55:30.82752+05:30
+121,3,consult,encounter,24,"{""decision"": ""investigations""}",2026-11-18 06:55:30.835507+05:30
+122,4,payment,bill,50,"{""mode"": ""upi""}",2026-12-18 06:55:30.83969+05:30
+123,3,consult,encounter,24,"{""decision"": ""pharmacy""}",2026-11-18 06:55:30.871195+05:30
+124,12,dispense,prescription,20,,2026-12-18 06:55:30.878311+05:30
+125,3,ivf_cycle,ivf_cycles,2,,2026-12-18 06:55:30.880721+05:30
+126,4,register,patient,24,,2026-11-18 06:55:30.891439+05:30
+127,4,opd_register,encounter,25,,2026-11-28 06:55:30.89626+05:30
+128,3,consult,encounter,25,"{""decision"": ""investigations""}",2026-11-28 06:55:30.903136+05:30
+129,4,payment,bill,53,"{""mode"": ""card""}",2026-12-18 06:55:30.910084+05:30
+130,3,consult,encounter,25,"{""decision"": ""pharmacy""}",2026-11-28 06:55:30.940975+05:30
+131,12,dispense,prescription,21,,2026-12-18 06:55:30.947808+05:30
+132,3,ivf_cycle,ivf_cycles,3,,2026-12-18 06:55:30.951108+05:30
+133,4,register,patient,26,,2026-12-15 06:55:30.965179+05:30
+134,4,opd_register,encounter,26,,2026-12-15 06:55:30.97009+05:30
+135,3,consult,encounter,26,"{""decision"": ""investigations""}",2026-12-15 06:55:30.977085+05:30
+136,4,payment,bill,56,"{""mode"": ""card""}",2026-12-18 06:55:30.985351+05:30
+137,3,consult,encounter,26,"{""decision"": ""pharmacy""}",2026-12-15 06:55:31.01364+05:30
+138,12,dispense,prescription,22,,2026-12-18 06:55:31.020334+05:30
+139,3,ivf_cycle,ivf_cycles,4,,2026-12-18 06:55:31.026191+05:30
+140,4,register,patient,28,,2026-12-15 06:55:31.033929+05:30
+141,4,opd_register,encounter,27,,2026-12-15 06:55:31.038396+05:30
+142,2,consult,encounter,27,"{""decision"": ""admit""}",2026-12-15 06:55:31.061651+05:30
+143,12,dispense,prescription,23,,2026-12-18 06:55:31.114765+05:30
+144,4,register,patient,29,,2026-12-17 06:55:31.118622+05:30
+145,4,opd_register,encounter,29,,2026-12-17 06:55:31.12301+05:30
+146,2,consult,encounter,29,"{""decision"": ""admit""}",2026-12-17 06:55:31.135525+05:30
+147,4,register,patient,30,,2026-12-18 08:29:31.287577+05:30
+148,4,opd_register,encounter,31,,2026-12-18 10:15:31.293167+05:30
+149,2,consult,encounter,31,"{""decision"": ""pharmacy""}",2026-12-18 10:15:31.298724+05:30
+150,12,dispense,prescription,25,,2026-12-18 06:55:31.30873+05:30
+151,4,register,patient,31,,2026-12-18 10:15:31.310598+05:30
+152,4,opd_register,encounter,32,,2026-12-18 10:39:31.314684+05:30
+153,2,consult,encounter,32,"{""decision"": ""pharmacy""}",2026-12-18 10:39:31.319825+05:30
+154,12,dispense,prescription,26,,2026-12-18 06:55:31.326703+05:30
+155,4,register,patient,32,,2026-12-18 10:39:31.32833+05:30
+156,4,opd_register,encounter,33,,2026-12-18 11:03:31.332235+05:30
+157,2,consult,encounter,33,"{""decision"": ""pharmacy""}",2026-12-18 11:03:31.338263+05:30
+158,4,register,patient,33,,2026-12-18 11:03:31.339757+05:30
+159,4,opd_register,encounter,34,,2026-12-18 11:27:31.343998+05:30
+160,3,consult,encounter,34,"{""decision"": ""pharmacy""}",2026-12-18 11:27:31.350128+05:30
+161,4,register,patient,34,,2026-12-18 11:27:31.35174+05:30
+162,4,opd_register,encounter,35,,2026-12-18 11:51:31.355539+05:30
+163,2,consult,encounter,35,"{""decision"": ""investigations""}",2026-12-18 11:51:31.362082+05:30
+164,4,payment,bill,69,"{""mode"": ""cash""}",2026-12-18 06:55:31.366542+05:30
+165,4,register,patient,35,,2026-12-18 11:51:31.379409+05:30
+166,4,opd_register,encounter,36,,2026-12-18 12:15:31.383276+05:30
+167,3,consult,encounter,36,"{""decision"": ""investigations""}",2026-12-18 12:15:31.389175+05:30
+168,4,payment,bill,71,"{""mode"": ""upi""}",2026-12-18 06:55:31.392885+05:30
+169,4,register,patient,36,,2026-12-18 12:15:31.408298+05:30
+170,4,opd_register,encounter,37,,2026-12-18 12:39:31.414694+05:30
+171,2,consult,encounter,37,"{""decision"": ""investigations""}",2026-12-18 12:39:31.420272+05:30
+172,4,payment,bill,73,"{""mode"": ""cash""}",2026-12-18 06:55:31.423928+05:30
+173,4,register,patient,37,,2026-12-18 12:39:31.43254+05:30
+174,4,opd_register,encounter,38,,2026-12-18 13:03:31.436511+05:30
+175,3,consult,encounter,38,"{""decision"": ""investigations""}",2026-12-18 13:03:31.44255+05:30
+176,4,payment,bill,75,"{""mode"": ""card""}",2026-12-18 06:55:31.452548+05:30
+177,4,register,patient,38,,2026-12-18 13:03:31.464791+05:30
+178,4,opd_register,encounter,39,,2026-12-18 13:27:31.469361+05:30
+179,2,consult,encounter,39,"{""decision"": ""investigations""}",2026-12-18 13:27:31.477652+05:30
+180,4,register,patient,39,,2026-12-18 13:27:31.480926+05:30
+181,4,opd_register,encounter,40,,2026-12-18 13:51:31.487237+05:30
+182,2,consult,encounter,40,"{""decision"": ""admit""}",2026-12-18 13:51:31.502685+05:30
+183,4,emergency_admit,encounter,42,,2026-12-18 14:27:31.528499+05:30
+184,4,register,patient,41,,2026-12-18 14:03:31.536567+05:30
+185,4,opd_register,encounter,43,,2026-12-18 14:51:31.542334+05:30
+186,4,register,patient,42,,2026-12-18 14:27:31.546413+05:30
+187,4,opd_register,encounter,44,,2026-12-18 15:15:31.551448+05:30
+188,4,register,patient,43,,2026-12-18 14:51:31.553357+05:30
+189,4,opd_register,encounter,45,,2026-12-18 15:39:31.557919+05:30
+190,4,register,patient,44,,2026-12-18 15:15:31.560085+05:30
+191,4,opd_register,encounter,46,,2026-12-18 16:03:31.565587+05:30
+192,4,register,patient,45,,2026-12-18 15:39:31.567437+05:30
+193,4,opd_register,encounter,47,,2026-12-18 16:27:31.571331+05:30
+194,4,register,patient,46,,2026-12-18 16:03:31.574506+05:30
+195,4,opd_register,encounter,48,,2026-12-18 16:51:31.579278+05:30
+196,4,register,patient,47,,2026-12-18 16:27:31.58092+05:30
+197,4,opd_register,encounter,49,,2026-12-18 17:15:31.584601+05:30
+198,4,register,patient,48,,2026-12-18 16:51:31.58665+05:30
+199,4,opd_register,encounter,50,,2026-12-18 12:05:31.590696+05:30
+200,4,register,patient,49,,2026-12-18 17:15:31.596623+05:30
+201,4,opd_register,encounter,51,,2026-12-18 12:17:31.60088+05:30
+202,4,register,patient,50,,2026-12-18 12:05:31.607938+05:30

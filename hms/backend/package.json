@@ -1,0 +1,29 @@
+{
+  "name": "shivashankara-hms-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:init": "node db/migrate.js",
+    "db:seed": "node db/seed.js",
+    "test": "node --test test/*.test.js",
+    "db:sample": "node db/init.js sample",
+    "db:fresh": "node db/init.js fresh",
+    "sample:generate": "node scripts/sample-data.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
+    "socket.io": "^4.8.4"
+  }
+}

@@ -1,0 +1,9 @@
+id,cycle_id,embryo_no,day,grade,status,frozen_on,tank,canister,straw
+1,1,1,5,4AA,transferred,,,,
+2,1,2,5,4AB,frozen,,T1,C2,S21
+3,1,3,5,3BB,frozen,,T1,C2,S22
+4,1,4,3,8c G2,discarded,,,,
+5,3,1,5,4AA,transferred,,,,
+6,3,2,5,4AB,frozen,,T1,C2,S25
+7,3,3,5,3BB,frozen,,T1,C2,S26
+8,3,4,3,8c G2,discarded,,,,

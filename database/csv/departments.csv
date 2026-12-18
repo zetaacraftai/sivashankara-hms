@@ -1,0 +1,4 @@
+id,code,name,name_te,theme_color,consult_fee,revisit_free_days,is_active
+1,ORTHO,Orthopaedics,ఎముకల వైద్యం,#0EA5E9,50000,7,t
+2,IVF,IVF & Fertility,ఐవీఎఫ్ & సంతాన సాఫల్యం,#EC4899,70000,7,t
+3,PAED,Paediatrics,పిల్లల వైద్యం,#8B5CF6,40000,7,t

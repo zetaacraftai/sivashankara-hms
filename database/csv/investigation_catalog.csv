@@ -1,0 +1,44 @@
+id,category,code,name,price,tat_hours,ref_range,is_active
+1,lab,CBC,Complete Blood Count,30000,4,Hb 12–16 g/dL,t
+2,lab,ESR,ESR,15000,4,0–20 mm/hr,t
+3,lab,CRP,C-Reactive Protein,45000,4,< 6 mg/L,t
+4,lab,RBS,Random Blood Sugar,10000,4,70–140 mg/dL,t
+5,lab,HBA1C,HbA1c,50000,4,< 5.7 %,t
+6,lab,LFT,Liver Function Test,70000,4,,t
+7,lab,RFT,Renal Function Test,65000,4,Creat 0.6–1.2,t
+8,lab,ELEC,Serum Electrolytes,50000,4,,t
+9,lab,VITD,Vitamin D (25-OH),120000,4,30–100 ng/mL,t
+10,lab,CALC,Serum Calcium,25000,4,8.5–10.5 mg/dL,t
+11,lab,URIC,Uric Acid,25000,4,3.5–7.2 mg/dL,t
+12,lab,RAF,RA Factor,40000,4,< 14 IU/mL,t
+13,lab,PTINR,PT / INR,45000,4,INR 0.8–1.2,t
+14,lab,BGRP,Blood Group & Rh,15000,4,,t
+15,lab,VIRAL,"HIV, HBsAg, HCV (screen)",90000,4,Non-reactive,t
+16,lab,TSH,TSH,35000,4,0.4–4.0 mIU/L,t
+17,lab,AMH,Anti-Müllerian Hormone,180000,4,1.0–3.5 ng/mL,t
+18,lab,FSH,FSH,60000,4,,t
+19,lab,LH,LH,60000,4,,t
+20,lab,PRL,Prolactin,60000,4,< 25 ng/mL,t
+21,lab,E2,Estradiol (E2),80000,4,,t
+22,lab,BHCG,Beta hCG (quantitative),90000,4,,t
+23,lab,SEMEN,Semen Analysis (WHO 2021),70000,4,Conc ≥ 16 M/mL,t
+24,lab,URINE,Urine Routine,15000,4,,t
+25,usg,USG-ABD,USG Abdomen,100000,2,,t
+26,usg,USG-TVS,USG Pelvis (TVS),100000,2,,t
+27,usg,USG-FOLL,Follicular Study (per scan),60000,2,,t
+28,usg,USG-OBS,USG Obstetric (early pregnancy),120000,2,,t
+29,usg,USG-MSK,USG Musculoskeletal,120000,2,,t
+30,xray,XR-KNEE,X-Ray Knee AP/Lat,45000,2,,t
+31,xray,XR-LSS,X-Ray LS Spine AP/Lat,55000,2,,t
+32,xray,XR-CHEST,X-Ray Chest PA,35000,2,,t
+33,xray,XR-HIP,X-Ray Pelvis with Both Hips,50000,2,,t
+34,xray,XR-SHLD,X-Ray Shoulder,45000,2,,t
+35,xray,HSG,Hysterosalpingography (HSG),350000,2,,t
+36,ct,CT-KNEE,CT Knee,450000,6,,t
+37,ct,CT-SPINE,CT Lumbar Spine,500000,6,,t
+38,ct,CT-BRAIN,CT Brain (plain),300000,6,,t
+39,mri,MRI-KNEE,MRI Knee,650000,6,,t
+40,mri,MRI-LSS,MRI LS Spine,700000,6,,t
+41,mri,MRI-SHLD,MRI Shoulder,650000,6,,t
+42,mri,MRI-PELV,MRI Pelvis,750000,6,,t
+43,ecg,ECG,ECG (12-lead),30000,2,,t

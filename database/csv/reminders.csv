@@ -1,0 +1,6 @@
+id,title,message,created_by,target_dept_id,target_role,target_staff_id,target_patient_id,recurrence,times_of_day,weekdays,interval_days,cycle_on_days,cycle_off_days,start_date,end_date,max_occurrences,fired_count,tz,sound,vibrate,whatsapp,priority,is_paused,paused_until,next_fire_at,created_at
+1,LN2 tank top-up,Check and top up liquid nitrogen in tanks T1 and T2,3,2,,,,every_n_days,{10:00:00},127,2,,,2026-12-18,,,0,Asia/Kolkata,alarm,t,t,2,f,,2026-12-18 10:00:00+05:30,2026-12-18 06:55:31.732619+05:30
+2,Embryo culture check,Day-3 / Day-5 embryo assessment,3,2,lab_tech,,,cycle,"{09:30:00,16:30:00}",127,1,2,1,2026-12-18,,,0,Asia/Kolkata,bell,t,f,1,f,,2026-12-18 09:30:00+05:30,2026-12-18 06:55:31.735494+05:30
+3,Ortho ward round,Post-op patients first,2,1,,,,daily,"{08:00:00,18:00:00}",127,1,,,2026-12-18,,,0,Asia/Kolkata,chime,t,f,1,f,,2026-12-18 08:00:00+05:30,2026-12-18 06:55:31.737898+05:30
+4,Cash counter closing,"Tally cash, UPI and card",1,,receptionist,,,weekly,{20:30:00},63,1,,,2026-12-18,,,0,Asia/Kolkata,chime,t,f,1,f,,2026-12-18 20:30:00+05:30,2026-12-18 06:55:31.739942+05:30
+5,Call Ramaiah Naidu for suture removal,Day-14 review after knee replacement,4,,,,,once,{11:00:00},127,1,,,2026-12-19,,,0,Asia/Kolkata,alarm,t,f,2,f,,2026-12-19 11:00:00+05:30,2026-12-18 06:55:31.742041+05:30

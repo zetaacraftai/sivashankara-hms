@@ -1,0 +1,19 @@
+# Caddy gets and renews free HTTPS certificates automatically.
+#   https://SITE_DOMAIN  → public website, plus the patient portal (/portal) and booking API (/api)
+#   https://HMS_DOMAIN   → staff HMS
+{$HMS_DOMAIN} {
+	encode gzip
+	reverse_proxy hms:4000
+}
+
+{$SITE_DOMAIN}, www.{$SITE_DOMAIN} {
+	encode gzip
+	@hms path /api/* /socket.io/* /portal /portal/* /display /assets/* /favicon.svg
+	handle @hms {
+		reverse_proxy hms:4000
+	}
+	handle {
+		root * /srv/website
+		file_server
+	}
+}

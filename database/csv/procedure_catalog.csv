@@ -1,0 +1,16 @@
+id,dept_id,name,package_price,package_days,includes,is_active
+1,1,Total Knee Replacement (unilateral),18500000,5,"Implant, OT, 5 bed-days, physio",t
+2,1,Total Hip Replacement,21000000,5,"Implant, OT, 5 bed-days",t
+3,1,ACL Reconstruction (arthroscopic),9500000,2,"Graft fixation, OT, 2 bed-days",t
+4,1,Fracture Fixation – ORIF,6500000,3,"Plate/screws, OT, 3 bed-days",t
+5,1,Knee Arthroscopy (diagnostic),4000000,1,,t
+6,1,Lumbar Discectomy,12000000,4,,t
+7,1,Closed Reduction & POP,800000,0,,t
+8,2,IVF / ICSI Cycle (OPU + Culture + ET),16500000,1,"Retrieval, ICSI, culture to D5, transfer",t
+9,2,Frozen Embryo Transfer (FET),4500000,0,,t
+10,2,IUI,800000,0,,t
+11,2,Diagnostic Hysteroscopy,2500000,1,,t
+12,2,Diagnostic Laparoscopy,4500000,1,,t
+13,2,"Embryo Freezing (vitrification, 1 yr storage)",2500000,0,,t
+14,3,Paediatric Admission Package (3 days),1500000,3,"Bed, nursing, consultant visits",t
+15,3,Nebulisation & Observation (day care),250000,0,,t

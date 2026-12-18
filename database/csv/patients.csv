@@ -1,0 +1,51 @@
+id,uhid,full_name,gender,dob,phone,alt_phone,email,address,city,blood_group,allergies,preferred_lang,abha_id,portal_enabled,created_by,created_at
+1,SSH26-000001,Padmavathi Gudla,F,1974-01-01,9849010001,,,"Guntur, Andhra Pradesh",Guntur,,,te,,t,4,2026-11-22 06:55:29.701924+05:30
+2,SSH26-000002,Narasimha Murthy,M,1971-01-01,9849010002,,,"Ongole, Andhra Pradesh",Ongole,O+,,te,,t,4,2026-11-24 06:55:29.742709+05:30
+3,SSH26-000003,Manikanta Yadav,M,2002-01-01,9849010003,,,"Guntur, Andhra Pradesh",Guntur,O+,,en,,t,4,2026-11-27 06:55:29.759149+05:30
+4,SSH26-000004,Sujatha Mandava,F,1977-01-01,9849010004,,,"Vijayawada, Andhra Pradesh",Vijayawada,B+,,en,,t,4,2026-12-03 06:55:29.77725+05:30
+5,SSH26-000005,Divya Sree Tummala,F,1999-01-01,9849010005,,,"Vijayawada, Andhra Pradesh",Vijayawada,O+,,te,,t,4,2026-12-06 06:55:29.792116+05:30
+6,SSH26-000006,Bhavani Shankar,M,1982-01-01,9849010006,,,"Guntur, Andhra Pradesh",Guntur,B+,,en,,t,4,2026-12-09 06:55:29.807368+05:30
+7,SSH26-000007,Lakshmi Devi Koppula,F,1968-01-01,9849010007,,,"Vijayawada, Andhra Pradesh",Vijayawada,AB+,,en,,t,4,2026-11-21 06:55:29.825568+05:30
+8,SSH26-000008,Venkata Ramana Chari,M,1957-01-01,9849010008,,,"Eluru, Andhra Pradesh",Eluru,A+,,te,,t,4,2026-11-23 06:55:29.898947+05:30
+9,SSH26-000009,Satyanarayana Gupta,M,1965-01-01,9849010009,,,"Narasaraopet, Andhra Pradesh",Narasaraopet,A+,,te,,t,4,2026-11-26 06:55:29.965161+05:30
+10,SSH26-000010,Rajeswari Kolli,F,1960-01-01,9849010010,,,"Bapatla, Andhra Pradesh",Bapatla,B+,,te,,t,4,2026-11-28 06:55:30.066262+05:30
+11,SSH26-000011,Prasad Babu Kakani,M,1975-01-01,9849010011,,,"Guntur, Andhra Pradesh",Guntur,O+,,en,,t,4,2026-12-01 06:55:30.13293+05:30
+12,SSH26-000012,Swapna Jasti,F,1990-01-01,9849010012,,,"Guntur, Andhra Pradesh",Guntur,B+,,te,,t,4,2026-12-02 06:55:30.179731+05:30
+13,SSH26-000013,Nagamani Peddireddy,F,1966-01-01,9849010013,,,"Chilakaluripet, Andhra Pradesh",Chilakaluripet,O+,,te,,t,4,2026-12-05 06:55:30.238808+05:30
+14,SSH26-000014,Jyothi Lakkaraju,F,1994-01-01,9849010014,,,"Eluru, Andhra Pradesh",Eluru,AB+,,en,,t,4,2026-12-07 06:55:30.286309+05:30
+15,SSH26-000015,Krishna Mohan Ravuri,M,1969-01-01,9849010015,,,"Gudivada, Andhra Pradesh",Gudivada,A+,,en,,t,4,2026-12-10 06:55:30.345982+05:30
+16,SSH26-000016,Vijaya Lakshmi Ponnam,F,1971-01-01,9849010016,,,"Tenali, Andhra Pradesh",Tenali,A+,,te,,t,4,2026-12-14 06:55:30.400811+05:30
+17,SSH26-000017,Ramaiah Naidu,M,1962-01-01,9849010017,,,"Guntur, Andhra Pradesh",Guntur,A+,,te,,t,4,2026-11-29 06:55:30.455789+05:30
+18,SSH26-000018,Chandrasekhar Reddy,M,1953-01-01,9849010018,,,"Guntur, Andhra Pradesh",Guntur,AB+,,te,,t,4,2026-12-04 06:55:30.560084+05:30
+19,SSH26-000019,Anjaneyulu Bathula,M,1955-01-01,9849010019,,,"Guntur, Andhra Pradesh",Guntur,,,te,,t,4,2026-12-11 06:55:30.658951+05:30
+20,SSH26-000020,Kavitha Reddy,F,1995-01-01,9849010020,,,"Vijayawada, Andhra Pradesh",Vijayawada,B+,,en,,t,4,2026-11-24 06:55:30.73959+05:30
+21,SSH26-000021,Rajesh Reddy,M,1991-01-01,9849010020,,,"Vijayawada, Andhra Pradesh",Vijayawada,,,en,,t,4,2026-12-18 06:55:30.73959+05:30
+22,SSH26-000022,Sravani Kandula,F,1997-01-01,9849010021,,,"Guntur, Andhra Pradesh",Guntur,AB+,,te,,t,4,2026-12-08 06:55:30.821368+05:30
+23,SSH26-000023,Venu Kandula,M,1994-01-01,9849010021,,,"Guntur, Andhra Pradesh",Guntur,,,te,,t,4,2026-12-18 06:55:30.821368+05:30
+24,SSH26-000024,Anusha Bommareddy,F,1992-01-01,9849010022,,,"Mangalagiri, Andhra Pradesh",Mangalagiri,,,te,,t,4,2026-11-28 06:55:30.889236+05:30
+25,SSH26-000025,Ravi Bommareddy,M,1988-01-01,9849010022,,,"Mangalagiri, Andhra Pradesh",Mangalagiri,,,te,,t,4,2026-12-18 06:55:30.889236+05:30
+26,SSH26-000026,Harika Pinnamaneni,F,1993-01-01,9849010023,,,"Machilipatnam, Andhra Pradesh",Machilipatnam,O+,,te,,t,4,2026-12-15 06:55:30.963232+05:30
+27,SSH26-000027,Srikanth Pinnamaneni,M,1989-01-01,9849010023,,,"Machilipatnam, Andhra Pradesh",Machilipatnam,,,te,,t,4,2026-12-18 06:55:30.963232+05:30
+28,SSH26-000028,Gopala Krishna Kotha,M,1958-01-01,9849010024,,,"Repalle, Andhra Pradesh",Repalle,B+,,en,,t,4,2026-12-15 06:55:31.032577+05:30
+29,SSH26-000029,Kiran Kumar Yarlagadda,M,1993-01-01,9849010025,,,"Vijayawada, Andhra Pradesh",Vijayawada,B+,,te,,t,4,2026-12-17 06:55:31.117423+05:30
+30,SSH26-000030,Suresh Babu Kanna,M,1987-01-01,9849010026,,,"Vijayawada, Andhra Pradesh",Vijayawada,O+,,te,,t,4,2026-12-18 08:29:31.28597+05:30
+31,SSH26-000031,Pavan Kalyan Gorantla,M,2004-01-01,9849010027,,,"Guntur, Andhra Pradesh",Guntur,O+,,te,,t,4,2026-12-18 08:41:31.309123+05:30
+32,SSH26-000032,Rama Devi Sunkara,F,1964-01-01,9849010028,,,"Ongole, Andhra Pradesh",Ongole,,NSAIDs,te,,t,4,2026-12-18 08:53:31.327104+05:30
+33,SSH26-000033,Haritha Nallapaneni,F,1998-01-01,9849010029,,,"Vijayawada, Andhra Pradesh",Vijayawada,,,en,,t,4,2026-12-18 09:05:31.338656+05:30
+34,SSH26-000034,Ajay Kumar Vallabhaneni,M,1991-01-01,9849010030,,,"Vijayawada, Andhra Pradesh",Vijayawada,B+,,te,,t,4,2026-12-18 09:17:31.350559+05:30
+35,SSH26-000035,Keerthi Mareddy,F,1991-01-01,9849010031,,,"Guntur, Andhra Pradesh",Guntur,,,te,,t,4,2026-12-18 09:29:31.378278+05:30
+36,SSH26-000036,Madhavi Latha Uppalapati,F,1981-01-01,9849010032,,,"Guntur, Andhra Pradesh",Guntur,A+,,te,,t,4,2026-12-18 09:41:31.407047+05:30
+37,SSH26-000037,Sowmya Ganta,F,1997-01-01,9849010033,,,"Vijayawada, Andhra Pradesh",Vijayawada,,,te,,t,4,2026-12-18 09:53:31.431248+05:30
+38,SSH26-000038,Siva Nageswara Rao,M,1974-01-01,9849010034,,,"Narasaraopet, Andhra Pradesh",Narasaraopet,B+,,en,,t,4,2026-12-18 10:05:31.462414+05:30
+39,SSH26-000039,Hemalatha Velaga,F,1972-01-01,9849010035,,,"Vijayawada, Andhra Pradesh",Vijayawada,O+,,te,,t,4,2026-12-18 10:17:31.479084+05:30
+40,SSH26-000040,Bala Murali Krishna,M,1984-01-01,9849077001,,,,Eluru,,,te,,t,4,2026-12-18 10:29:31.525512+05:30
+41,SSH26-000041,Tulasi Ram Pendyala,M,1963-01-01,9849010036,,,"Vinukonda, Andhra Pradesh",Vinukonda,B+,,te,,t,4,2026-12-18 10:41:31.534869+05:30
+42,SSH26-000042,Lalitha Kumari Bandi,F,1967-01-01,9849010037,,,"Tenali, Andhra Pradesh",Tenali,O+,,te,,t,4,2026-12-18 10:53:31.544285+05:30
+43,SSH26-000043,Durga Prasad Mutyala,M,1989-01-01,9849010038,,,"Tenali, Andhra Pradesh",Tenali,A+,,en,,t,4,2026-12-18 11:05:31.551931+05:30
+44,SSH26-000044,Revathi Komma,F,1996-01-01,9849010039,,,"Guntur, Andhra Pradesh",Guntur,O+,,te,,t,4,2026-12-18 11:17:31.558374+05:30
+45,SSH26-000045,Saritha Achanta,F,1976-01-01,9849010040,,,"Vijayawada, Andhra Pradesh",Vijayawada,B+,,te,,t,4,2026-12-18 11:29:31.566044+05:30
+46,SSH26-000046,Usha Rani Gutta,F,1980-01-01,9849010041,,,"Mangalagiri, Andhra Pradesh",Mangalagiri,B+,,te,,t,4,2026-12-18 11:41:31.573015+05:30
+47,SSH26-000047,Naveen Chowdary,M,2000-01-01,9849010042,,,"Guntur, Andhra Pradesh",Guntur,AB+,,en,,t,4,2026-12-18 11:53:31.579739+05:30
+48,SSH26-000048,Annapurna Vadlamudi,F,1959-01-01,9849010043,,,"Vijayawada, Andhra Pradesh",Vijayawada,B+,,te,,t,4,2026-12-18 12:05:31.585467+05:30
+49,SSH26-000049,Shiva Parvathi Dasari,F,1978-01-01,9849010044,,,"Guntur, Andhra Pradesh",Guntur,O+,,en,,t,4,2026-12-18 12:17:31.595147+05:30
+50,SSH26-000050,Lokesh Varma,M,2005-01-01,9849010045,,,"Guntur, Andhra Pradesh",Guntur,O+,Sulpha drugs,te,,t,4,2026-12-18 06:55:31.604859+05:30

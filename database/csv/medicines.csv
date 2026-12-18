@@ -1,0 +1,28 @@
+id,name,generic_name,form,strength,unit_price,gst_rate,stock,reorder_level,is_active
+1,Paracetamol,Paracetamol,tab,650 mg,200,12,485,20,t
+2,Aceclofenac + Paracetamol,Aceclofenac,tab,100/325 mg,600,12,400,20,t
+3,Etoricoxib,Etoricoxib,tab,90 mg,1400,12,500,20,t
+4,Pantoprazole,Pantoprazole,tab,40 mg,800,12,450,20,t
+5,Calcium + Vit D3,Calcium carbonate,tab,500 mg/250 IU,700,12,260,20,t
+6,Cholecalciferol,Vitamin D3,cap,60000 IU,3500,12,500,20,t
+7,Amoxicillin + Clavulanate,Co-amoxiclav,tab,625 mg,2200,12,500,20,t
+8,Cefuroxime,Cefuroxime,tab,500 mg,3000,12,500,20,t
+9,Ceftriaxone,Ceftriaxone,inj,1 g,6500,12,488,20,t
+10,Tramadol,Tramadol,cap,50 mg,900,12,500,20,t
+11,Diclofenac Gel,Diclofenac,oint,30 g,9500,12,500,20,t
+12,Thiocolchicoside,Thiocolchicoside,cap,4 mg,1200,12,500,20,t
+13,Enoxaparin,Enoxaparin,inj,40 mg,42000,12,485,20,t
+14,Ondansetron,Ondansetron,inj,4 mg,1800,12,500,20,t
+15,Folic Acid,Folic acid,tab,5 mg,200,12,320,20,t
+16,Progesterone (micronised),Progesterone,cap,200 mg,3800,12,500,20,t
+17,Letrozole,Letrozole,tab,2.5 mg,1500,12,490,20,t
+18,Recombinant FSH,Follitropin,inj,75 IU,145000,12,500,20,t
+19,hMG,Menotropin,inj,75 IU,85000,12,500,20,t
+20,Cetrorelix,Cetrorelix,inj,0.25 mg,190000,12,500,20,t
+21,hCG Trigger,Choriogonadotropin,inj,5000 IU,65000,12,500,20,t
+22,Estradiol Valerate,Estradiol,tab,2 mg,900,12,500,20,t
+23,Paracetamol Syrup,Paracetamol,syp,250 mg/5 ml,4500,12,500,20,t
+24,Amoxicillin Syrup,Amoxicillin,syp,125 mg/5 ml,6000,12,500,20,t
+25,ORS,Oral rehydration salts,sachet,21 g,2000,12,500,20,t
+26,Salbutamol Respules,Salbutamol,neb,2.5 mg,1200,12,500,20,t
+27,Cetirizine Syrup,Cetirizine,syp,5 mg/5 ml,4000,12,500,20,t

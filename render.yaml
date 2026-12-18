@@ -10,7 +10,7 @@ services:
     name: shivashankara-hms
     runtime: node
     plan: free
-    region: singapore
+    region: frankfurt        # next to the Supabase database (London); keep both close for speed
     buildCommand: npm --prefix hms/frontend ci --include=dev && npm --prefix hms/frontend run build && npm --prefix hms/backend ci
     startCommand: cd hms/backend && node src/server.js
     healthCheckPath: /api/health

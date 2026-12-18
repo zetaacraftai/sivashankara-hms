@@ -555,3 +555,29 @@ h3 { font-size: 14.5px; }
 .link-btn { padding: 0 6px; font-size: 11.5px; color: var(--accent-deep); font-weight: 600; box-shadow: none; min-height: 0; }
 .multi-res { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
 .table input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
+
+/* v6: department-coloured sidebar, stage bar, room booking, doctor alerts */
+.rail-tinted .rail-nav { background: linear-gradient(180deg, var(--rail-a) 0%, var(--rail-b) 100%); }
+.theme-ortho { --rail-a: #0B6A9C; --rail-b: #08405F; }
+.theme-ivf { --rail-a: #B23C76; --rail-b: #6E1F47; }
+.theme-paed { --rail-a: #6A43C9; --rail-b: #3B2378; }
+.rail-tinted .nav a { color: rgba(255,255,255,.82); }
+.rail-tinted .nav a:hover { background: rgba(255,255,255,.10); color: #fff; }
+.rail-tinted .nav a.active { background: rgba(255,255,255,.20); color: #fff; box-shadow: inset 3px 0 0 #fff; }
+.rail-tinted .nav-group { color: rgba(255,255,255,.6); }
+.rail-tinted .brand { border-bottom-color: rgba(255,255,255,.14); }
+.rail-tinted .me { background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.16); }
+.stage-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--accent-tint); border: 1px solid color-mix(in srgb, var(--accent) 35%, #fff); }
+.stage-bar > div:first-child b { display: block; font-family: var(--f-display); font-size: 16px; color: var(--accent-deep); }
+.ok-text { color: var(--ok); font-weight: 600; }
+.bed.bed-booked { background: #FFF7E6; border-color: #F2C26B; color: #7A4B00; }
+.bed.bed-booked small { display: inline-flex; align-items: center; gap: 4px; }
+.bed.bed-booked svg { width: 12px; height: 12px; }
+.booked-tag { background: #FFF1D6; color: #7A4B00; }
+.booked-pt { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.doc-alerts { top: 64px; }
+.call-card.is-alarm { border-color: var(--danger); }
+.call-card.is-alarm .call-ring { background: var(--danger); }
+.call-card.is-info { border-color: var(--accent); }
+.call-card.is-info .call-ring { background: var(--accent); }
+.call-card.is-info .call-ring svg { animation: none; }

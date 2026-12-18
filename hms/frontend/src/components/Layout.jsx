@@ -5,6 +5,7 @@ import { useAuth } from '../auth.jsx';
 import { Icon, Cross, useSocket } from './ui.jsx';
 import AlarmCenter from './AlarmCenter.jsx';
 import CallAlarm from './CallAlarm.jsx';
+import DoctorAlerts from './DoctorAlerts.jsx';
 
 // Navigation per role. Admin sees everything.
 const NAV = [
@@ -15,7 +16,7 @@ const NAV = [
   { to: '/queue', icon: 'users', label: 'My queue', roles: 'doctor' },
   { to: '/appointments', icon: 'cal', label: 'Appointments', roles: 'receptionist' },
   { to: '/ip', icon: 'bed', label: 'In-patients', roles: 'doctor,nurse,receptionist' },
-  { to: '/beds', icon: 'bed', label: 'Bed board', roles: 'receptionist,nurse,doctor' },
+  { to: '/beds', icon: 'bed', label: 'Bed board', roles: 'receptionist,nurse,doctor,admin' },
   { to: '/ot', icon: 'scalpel', label: 'OT schedule', roles: 'doctor,nurse' },
   { group: 'Departments' },
   { to: '/worklist', icon: 'flask', label: 'Lab & imaging', roles: 'lab_tech,radiology_tech' },
@@ -46,7 +47,8 @@ export default function Layout() {
   useEffect(() => { api.get('/dashboard/counts').then(setCounts).catch(() => {}); }, []);
   useSocket('counts:update', setCounts);
 
-  const theme = user.dept_code === 'IVF' ? 'theme-ivf' : user.dept_code === 'PAED' ? 'theme-paed' : '';
+  // the sidebar and accents follow the department: Ortho sky blue, IVF pink, Paediatrics lilac; other roles keep navy
+  const theme = user.dept_code === 'IVF' ? 'theme-ivf rail-tinted' : user.dept_code === 'PAED' ? 'theme-paed rail-tinted' : user.dept_code === 'ORTHO' ? 'theme-ortho rail-tinted' : '';
   useEffect(() => { document.body.className = theme; }, [theme]);
   const items = NAV.filter((i) => allowed(i, user)).filter((i, k, arr) => !i.group || (arr[k + 1] && !arr[k + 1].group));
 
@@ -88,6 +90,7 @@ export default function Layout() {
       </div>
       <AlarmCenter />
       <CallAlarm />
+      <DoctorAlerts />
     </div>
   );
 }

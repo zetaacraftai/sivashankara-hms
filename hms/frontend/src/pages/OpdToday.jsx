@@ -59,14 +59,14 @@ export default function OpdToday() {
             <tbody>{list.map((r) => (<Fragment key={r.id}>
               <tr className={`click ${deptCls(r.dept_code)} dept-edge ${isNew(r) ? 'is-new' : ''}`} onClick={() => setOpen(open === r.id ? null : r.id)}>
                 <td><span className="token sm">{r.token_no ?? '—'}</span></td>
-                <td><b>{r.full_name}</b>{r.has_rx && <span className="tag accent" style={{ marginLeft: 6 }}>Rx</span>}{isNew(r) && <NewTag />}<div className="small muted">{r.uhid} · in at {fmtTime(r.opened_at)}</div></td>
+                <td><b>{r.full_name}</b>{r.has_rx && <span className="tag accent" style={{ marginLeft: 6 }}>Prescription</span>}{isNew(r) && <NewTag />}<div className="small muted">{r.uhid} · in at {fmtTime(r.opened_at)}</div></td>
                 <td className="hide-sm">{r.doctor}<div><DeptTag code={r.dept_code} /></div></td>
                 <td><StageTag stage={r.stage} /></td>
                 <td className="num">{r.due > 0 ? inr(r.due) : '—'}</td>
                 <td onClick={(e) => e.stopPropagation()} style={{ textAlign: 'right' }}>
                   <div className="row" style={{ justifyContent: 'flex-end' }}>
                     {isDesk && r.due > 0 && <button className="btn sm primary" onClick={() => collect(r)}>Collect</button>}
-                    {r.rx_ids?.length > 0 && <button className="btn sm ghost" onClick={() => setPrintId(r.rx_ids[r.rx_ids.length - 1])}><Icon name="print" />Rx</button>}
+                    {r.rx_ids?.length > 0 && <button className="btn sm ghost" onClick={() => setPrintId(r.rx_ids[r.rx_ids.length - 1])}><Icon name="print" />Print prescription</button>}
                     {isDesk && ['waiting', 'revisit_waiting'].includes(r.stage) && (roomBusy(r.doctor_id)
                       ? <span className="small muted">Doctor busy</span>
                       : <button className="btn sm" onClick={() => run(() => api.post(`/encounters/${r.id}/call`), `Token ${r.token_no} sent in to ${r.doctor}`).then(reload)}>Send in</button>)}

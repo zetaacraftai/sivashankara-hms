@@ -8,6 +8,12 @@ export async function ensureUpgrades() {
   await db.q(`ALTER TABLE id_counters ENABLE ROW LEVEL SECURITY`);
   await db.q(`ALTER TABLE departments ADD COLUMN IF NOT EXISTS id_prefix varchar(4)`);
   await db.q(`ALTER TABLE patients ADD COLUMN IF NOT EXISTS reg_dept_id smallint REFERENCES departments(id)`);
+  // room booking (a free bed held for a patient) and pre-op completion
+  for (const col of ['reserved_patient_id bigint REFERENCES patients(id)', 'reserved_from date', 'reserved_note varchar(200)',
+    'reserved_by integer REFERENCES staff(id)', 'reserved_at timestamptz'])
+    await db.q(`ALTER TABLE beds ADD COLUMN IF NOT EXISTS ${col}`);
+  await db.q(`ALTER TABLE procedures ADD COLUMN IF NOT EXISTS pre_op_done_at timestamptz`);
+  await db.q(`ALTER TABLE procedures ADD COLUMN IF NOT EXISTS pre_op_done_by integer REFERENCES staff(id)`);
   await db.q(`UPDATE departments SET id_prefix = CASE code WHEN 'ORTHO' THEN 'OR' WHEN 'IVF' THEN 'IV' WHEN 'PAED' THEN 'PD'
     ELSE upper(left(code,2)) END WHERE id_prefix IS NULL`);
 

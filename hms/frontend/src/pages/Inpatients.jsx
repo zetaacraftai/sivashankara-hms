@@ -1,7 +1,7 @@
 // IP workspace: Admission → Procedure reg. → Pre-op INV → Procedure → Post-op → IP notes → Pharmacy → Discharge / Refer
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, inr, fmtDT, fmtDate, ageOf, deptCls } from '../api.js';
+import { api, inr, fmtDT, fmtDate, ageOf, deptCls, STAGE_LABEL } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useLoad, useSocket, useAction, useConfirm, Journey, Empty, Field, Seg, Tabs, DeptTabs, StageTag, DeptTag, SearchBox, Select, Icon, useLive, useArrivals } from '../components/ui.jsx';
 import { RxPrintModal } from '../components/RxPrint.jsx';
@@ -54,9 +54,11 @@ function Procedures({ enc, reload, role }) {
               <Field label="Post-op orders"><textarea className="input" onChange={(e) => setNotes({ ...notes, [p.id]: { ...notes[p.id], post_op_orders: e.target.value } })} /></Field>
             </div>)}
           {p.op_notes && <p><b>Op notes:</b> {p.op_notes}</p>}{p.post_op_orders && <p><b>Post-op:</b> {p.post_op_orders}</p>}
+          {p.status === 'pre_op' && <p className={`small ${p.pre_op_done_at ? 'ok-text' : 'muted'}`}>{p.pre_op_done_at ? `Pre-op completed ${fmtDT(p.pre_op_done_at)} — ready for theatre` : 'Pre-op under way: tests, consent, fasting, site marking'}</p>}
           <div className="row wrap">
-            {p.status === 'planned' && <button className="btn sm" disabled={busy} onClick={() => move(p, 'pre_op')}>Mark pre-op ready</button>}
-            {['planned', 'pre_op'].includes(p.status) && role === 'doctor' && <button className="btn sm primary" disabled={busy} onClick={() => move(p, 'in_progress')}>Start procedure</button>}
+            {p.status === 'planned' && <button className="btn sm primary" disabled={busy} onClick={() => move(p, 'pre_op')}>Finish registration → start pre-op</button>}
+            {p.status === 'pre_op' && !p.pre_op_done_at && <button className="btn sm primary" disabled={busy} onClick={async () => { if (await run(() => api.patch(`/procedures/${p.id}`, { pre_op_done: true }), 'Pre-op completed — the doctor has been alerted')) reload(); }}>Pre-op completed</button>}
+            {['planned', 'pre_op'].includes(p.status) && role === 'doctor' && <button className={`btn sm ${p.pre_op_done_at ? 'primary' : ''}`} disabled={busy} onClick={() => move(p, 'in_progress')}>Start procedure</button>}
             {p.status === 'in_progress' && role === 'doctor' && <button className="btn sm primary" disabled={busy} onClick={() => move(p, 'done')}>Complete — move to post-op</button>}
             {['planned', 'pre_op'].includes(p.status) && <button className="btn sm ghost danger" onClick={() => move(p, 'cancelled')}>Cancel</button>}
           </div>
@@ -73,6 +75,36 @@ function Procedures({ enc, reload, role }) {
           </div>
           <button className="btn primary" style={{ justifySelf: 'start' }} disabled={!f.catalog_id || busy} onClick={register}>Register procedure</button>
         </div>)}
+    </div>
+  );
+}
+
+// "Finish current stage": the one obvious next step for this admission, wherever the patient is in the flow
+function StageBar({ enc, reload, role, setTab }) {
+  const [run, busy] = useAction();
+  const open = enc.procedures.filter((p) => !['done', 'cancelled'].includes(p.status));
+  const proc = open[0];
+  const move = (body, msg) => run(() => api.patch(`/procedures/${proc.id}`, body), msg).then((r) => r && reload());
+  const doc = role === 'doctor' || role === 'admin';
+  const steps = {
+    admitted: [{ label: 'Admission work-up finished → register procedure', on: () => setTab('proc'), who: doc },
+      { label: 'No procedure → start discharge', on: () => setTab('dis'), who: doc, quiet: true }],
+    procedure_planned: proc && [{ label: 'Finish procedure registration → start pre-op', on: () => move({ status: 'pre_op' }, 'Pre-op started — the doctor has been told') }],
+    pre_op: proc && (proc.pre_op_done_at
+      ? [{ label: 'Pre-op done → start procedure', on: () => move({ status: 'in_progress' }, 'Procedure started'), who: doc }]
+      : [{ label: 'Pre-op completed', on: () => move({ pre_op_done: true }, 'Pre-op completed — the doctor has been alerted') }]),
+    in_procedure: proc && [{ label: 'Procedure finished → post-op', on: () => { setTab('proc'); move({ status: 'done' }, 'Moved to post-op'); }, who: doc }],
+    post_op: [{ label: 'Post-op care finished → start discharge', on: () => setTab('dis'), who: doc },
+      { label: 'Another procedure', on: () => setTab('proc'), who: doc, quiet: true }],
+    discharge_initiated: [{ label: 'Finish discharge', on: () => setTab('dis'), who: doc }],
+  }[enc.stage];
+  const list = (steps || []).filter((x) => x.who !== false);
+  if (['discharged', 'referred'].includes(enc.stage)) return null;
+  return (
+    <div className="stage-bar">
+      <div><span className="small muted">Now</span><b>{STAGE_LABEL[enc.stage] || enc.stage}</b>{proc && <span className="small muted"> · {proc.name}</span>}</div>
+      <div className="row wrap">{list.length ? list.map((x) => <button key={x.label} className={`btn ${x.quiet ? '' : 'primary'}`} disabled={busy} onClick={x.on}><Icon name="check" />{x.label}</button>)
+        : <span className="small muted">Waiting for the doctor</span>}</div>
     </div>
   );
 }
@@ -175,7 +207,7 @@ export default function Inpatients() {
           <div className="panel-b"><SearchBox value={q} onChange={setQ} placeholder="Name, UHID or bed" /></div>
           {!rows.length ? <Empty title="No admitted patients" /> : rows.map((r) => (
             <button key={r.id} onClick={() => nav(`/ip/${r.id}`)} className={`qrow as-btn edge ${deptCls(r.dept_code)} ${String(r.id) === id ? 'is-sel' : ''} ${isNew(r) ? 'is-new' : ''}`}>
-              <div className="grow"><b>{r.full_name}</b>{r.is_emergency && <span className="tag danger" style={{ marginLeft: 6 }}>ER</span>}
+              <div className="grow"><b>{r.full_name}</b>{r.is_emergency && <span className="tag danger" style={{ marginLeft: 6 }}>Emergency</span>}
                 <div className="small muted">{r.bed_no ? `${r.ward} ${r.bed_no}` : 'No bed yet'} · day {Math.max(1, Math.ceil((Date.now() - new Date(r.admitted_at)) / 86400000))} · {r.doctor || 'unassigned'}</div></div>
               <StageTag stage={r.stage} />
             </button>))}
@@ -191,6 +223,7 @@ export default function Inpatients() {
                     <Link className="btn sm" to={`/history/${enc.uhid}`}>Full history</Link></div>
                 </div>
                 <Journey kind="IP" stage={enc.stage} dept={enc.dept_code} />
+                <StageBar enc={enc} reload={reload} role={user.role} setTab={setTab} />
               </div>
               <Tabs value={tab} onChange={setTab} options={[['notes', 'IP notes', enc.notes.length], ['proc', 'Procedures', enc.procedures.length], ['tests', 'Investigations', enc.orders.length], ['meds', 'Medicines', enc.prescriptions.length], ['dis', 'Bill & discharge']]} />
               {tab === 'notes' && <Notes enc={enc} reload={reload} role={user.role} />}

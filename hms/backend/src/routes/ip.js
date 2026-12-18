@@ -9,8 +9,12 @@ import { sendWhatsApp } from '../services/whatsapp.js';
 const r = Router();
 
 r.get('/beds', auth(), async (req, res) => {
-  const rows = await db.many(`SELECT * FROM v_bed_board WHERE ($1::smallint IS NULL OR dept_id=$1 OR dept_id IS NULL) ORDER BY ward, bed_no`, [req.query.dept_id || null]);
+  const rows = await db.many(`SELECT v.*, b.reserved_patient_id, b.reserved_from, b.reserved_note, b.reserved_at,
+      rp.uhid AS reserved_uhid, rp.full_name AS reserved_name, rp.phone AS reserved_phone
+    FROM v_bed_board v JOIN beds b ON b.id=v.bed_id LEFT JOIN patients rp ON rp.id=b.reserved_patient_id
+    WHERE ($1::smallint IS NULL OR v.dept_id=$1 OR v.dept_id IS NULL) ORDER BY v.ward, v.bed_no`, [req.query.dept_id || null]);
   const d = doctorOf(req);
+  if (d) for (const b of rows) if (b.reserved_patient_id) { b.reserved_name = 'Booked'; b.reserved_uhid = null; b.reserved_phone = null; }
   if (d && rows.some((b) => b.encounter_id)) {                     // a doctor sees names only on beds of their own patients
     const mine = new Set((await db.many(`SELECT e.id FROM encounters e WHERE e.kind='IP' AND e.closed_at IS NULL AND ${encMine('e', 1, 2)}`, [d.id, d.dept])).map((x) => Number(x.id)));
     for (const b of rows) if (b.encounter_id && !mine.has(Number(b.encounter_id))) { b.full_name = 'Occupied'; b.uhid = null; b.encounter_id = null; b.other_doctor = true; }
@@ -19,9 +23,39 @@ r.get('/beds', auth(), async (req, res) => {
 });
 r.get('/wards', auth(), async (_req, res) => res.json((await db.many('SELECT * FROM wards ORDER BY id')).map(w => ({ ...w, daily_rate: toRupees(w.daily_rate) }))));
 
+// Room booking: reception or admin holds a free bed for a patient (planned surgery, IVF day-care…).
+// The bed shows as booked; when that patient is admitted the bed is used automatically.
+r.post('/beds/:id/book', auth('receptionist'), async (req, res) => {
+  need(req.body, 'patient_id');
+  const b = await tx(async (c) => {
+    const bed = await db.one('SELECT * FROM beds WHERE id=$1 FOR UPDATE', [req.params.id], c);
+    if (!bed) throw notFound();
+    if (bed.reserved_patient_id) throw bad(`Bed ${bed.bed_no} is already booked — choose another bed`);
+    if (bed.status !== 'free') throw bad(`Bed ${bed.bed_no} is ${bed.status} — choose a free bed`);
+    const other = await db.one(`SELECT b.bed_no, w.name AS ward FROM beds b JOIN wards w ON w.id=b.ward_id WHERE b.reserved_patient_id=$1`, [req.body.patient_id], c);
+    if (other) throw bad(`This patient already has ${other.ward} ${other.bed_no} booked — cancel that booking first`);
+    const open = await db.one(`SELECT 1 FROM encounters WHERE patient_id=$1 AND kind='IP' AND closed_at IS NULL`, [req.body.patient_id], c);
+    if (open) throw bad('This patient is already admitted');
+    return db.one(`UPDATE beds SET status='blocked', reserved_patient_id=$2, reserved_from=$3, reserved_note=$4, reserved_by=$5, reserved_at=now()
+      WHERE id=$1 RETURNING *`, [bed.id, req.body.patient_id, req.body.from_date || null, req.body.note || null, req.user.sub], c);
+  });
+  audit(req.user.sub, 'book_bed', 'bed', b.id, { patient_id: req.body.patient_id });
+  emitTo('hospital', 'beds:changed', {}); broadcastCounts();
+  res.json(b);
+});
+r.post('/beds/:id/unbook', auth('receptionist'), async (req, res) => {
+  const b = await db.one(`UPDATE beds SET status='free', reserved_patient_id=NULL, reserved_from=NULL, reserved_note=NULL, reserved_by=NULL, reserved_at=NULL
+    WHERE id=$1 AND reserved_patient_id IS NOT NULL RETURNING *`, [req.params.id]);
+  if (!b) throw bad('This bed has no booking');
+  audit(req.user.sub, 'unbook_bed', 'bed', b.id);
+  emitTo('hospital', 'beds:changed', {}); broadcastCounts();
+  res.json(b);
+});
+
 r.post('/beds/:id/status', auth('nurse', 'receptionist'), async (req, res) => {
   if (!['free', 'cleaning', 'blocked'].includes(req.body.status)) throw bad('Invalid status');
-  const b = await db.one(`UPDATE beds SET status=$2 WHERE id=$1 AND status<>'occupied' RETURNING *`, [req.params.id, req.body.status]);
+  const b = await db.one(`UPDATE beds SET status=$2 WHERE id=$1 AND status<>'occupied' AND reserved_patient_id IS NULL RETURNING *`, [req.params.id, req.body.status]);
+  if (!b && (await db.one('SELECT reserved_patient_id FROM beds WHERE id=$1', [req.params.id]))?.reserved_patient_id) throw bad('This bed is booked — cancel the booking first');
   if (!b) throw bad('Bed is occupied');
   emitTo('hospital', 'beds:changed', {}); broadcastCounts();
   res.json(b);
@@ -43,13 +77,14 @@ r.post('/encounters/:id/bed', auth('nurse', 'receptionist', 'doctor'), async (re
     const e = await getEncounter(c, req.params.id, true); assertEncounter(req, e);
     if (e.kind !== 'IP' || e.closed_at) throw bad('Not an active admission');
     const bed = await db.one('SELECT * FROM beds WHERE id=$1 FOR UPDATE', [req.body.bed_id], c);
-    if (!bed || bed.status !== 'free') throw bad('Bed not free');
+    const ownBooking = bed && bed.status === 'blocked' && Number(bed.reserved_patient_id) === Number(e.patient_id);
+    if (!bed || (bed.status !== 'free' && !ownBooking)) throw bad('Bed not free');
     const a = await db.one('SELECT * FROM admissions WHERE encounter_id=$1', [e.id], c);
     if (a.bed_id) {
       await db.q(`UPDATE beds SET status='cleaning', current_encounter_id=NULL WHERE id=$1`, [a.bed_id], c);
       await db.q(`UPDATE bed_movements SET to_at=now() WHERE encounter_id=$1 AND to_at IS NULL`, [e.id], c);
     }
-    await db.q(`UPDATE beds SET status='occupied', current_encounter_id=$2 WHERE id=$1`, [bed.id, e.id], c);
+    await db.q(`UPDATE beds SET status='occupied', current_encounter_id=$2, reserved_patient_id=NULL, reserved_from=NULL, reserved_note=NULL, reserved_by=NULL, reserved_at=NULL WHERE id=$1`, [bed.id, e.id], c);
     await db.q(`INSERT INTO bed_movements(encounter_id,bed_id) VALUES ($1,$2)`, [e.id, bed.id], c);
     await db.q(`UPDATE admissions SET bed_id=$2 WHERE encounter_id=$1`, [e.id, bed.id], c);
   });
@@ -61,6 +96,15 @@ r.get('/catalog/procedures', auth(), async (req, res) => {
   const rows = await db.many(`SELECT * FROM procedure_catalog WHERE is_active AND ($1::smallint IS NULL OR dept_id=$1) ORDER BY name`, [req.query.dept_id || null]);
   res.json(rows.map(x => ({ ...x, package_price: toRupees(x.package_price) })));
 });
+
+// Tell the patient's doctor and the surgeon about a procedure step; `alarm` rings their screen for that many seconds
+async function procAlert(encounterId, proc, title, body, alarm = 0) {
+  const e = await db.one(`SELECT e.doctor_id, p.full_name, p.uhid, b.bed_no, w.name AS ward FROM encounters e JOIN patients p ON p.id=e.patient_id
+    LEFT JOIN admissions a ON a.encounter_id=e.id LEFT JOIN beds b ON b.id=a.bed_id LEFT JOIN wards w ON w.id=b.ward_id WHERE e.id=$1`, [encounterId]);
+  const msg = { title, body: `${e.full_name} (${e.uhid})${e.bed_no ? ` · ${e.ward} ${e.bed_no}` : ''} · ${proc.name}${body ? ` — ${body}` : ''}`,
+    encounterId: Number(encounterId), procedureId: Number(proc.id), alarm, at: new Date().toISOString() };
+  for (const id of new Set([e.doctor_id, proc.surgeon_id].filter(Boolean).map(Number))) emitTo(`doctor:${id}`, 'procedure:alert', msg);
+}
 
 // "Procedure Reg." — register the planned procedure; package price goes on the IP bill
 r.post('/encounters/:id/procedures', auth('doctor'), async (req, res) => {
@@ -80,6 +124,7 @@ r.post('/encounters/:id/procedures', auth('doctor'), async (req, res) => {
     return p;
   });
   emitTo('role:nurse', 'ot:changed', {});
+  procAlert(out.encounter_id, out, 'Procedure registered', out.scheduled_at ? `planned ${new Date(out.scheduled_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })}` : 'next: pre-op').catch(() => {});
   res.status(201).json(out);
 });
 
@@ -92,7 +137,13 @@ r.patch('/procedures/:id', auth('doctor', 'nurse'), async (req, res) => {
     const e = await getEncounter(c, p.encounter_id, true);
     const sets = [], vals = [p.id];
     const put = (k, v) => { vals.push(v); sets.push(`${k}=$${vals.length}`); };
+    assertEncounter(req, e);
     for (const k of ['op_notes', 'post_op_orders', 'anaesthetist', 'anaesthesia', 'scheduled_at']) if (b[k] !== undefined) put(k, b[k]);
+    if (b.pre_op_done) {                                             // pre-op checklist finished: ready for theatre
+      if (p.status !== 'pre_op') throw bad('Start pre-op first');
+      if (p.pre_op_done_at) throw bad('Pre-op is already marked complete');
+      put('pre_op_done_at', new Date()); put('pre_op_done_by', req.user.sub);
+    }
     if (b.status && b.status !== p.status) {
       put('status', b.status);
       const stageFor = { pre_op: 'pre_op', in_progress: 'in_procedure', done: 'post_op', cancelled: 'admitted' }[b.status];
@@ -108,6 +159,10 @@ r.patch('/procedures/:id', auth('doctor', 'nurse'), async (req, res) => {
     return np;
   });
   emitTo('role:nurse', 'ot:changed', {}); broadcastCounts();
+  if (b.pre_op_done) procAlert(out.encounter_id, out, 'Pre-op completed — ready for theatre', `marked by ${req.user.name}`, 15).catch(() => {});
+  else if (b.status === 'pre_op') procAlert(out.encounter_id, out, 'Pre-op started', 'pre-op tests and checklist under way').catch(() => {});
+  else if (b.status === 'in_progress') procAlert(out.encounter_id, out, 'Procedure started', '').catch(() => {});
+  else if (b.status === 'done') procAlert(out.encounter_id, out, 'Procedure finished — post-op', '').catch(() => {});
   res.json(out);
 });
 

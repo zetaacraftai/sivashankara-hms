@@ -74,8 +74,13 @@ export async function addPayment(c, billId, { amount, mode = 'cash', kind = 'pay
 /** Create the IP encounter + admission + open IP bill + bed allocation. Used by OPD→admit and Emergency. */
 export async function admit(c, { patientId, deptId, doctorId, bedId, source, parentId = null, coupleId = null,
   provisionalDx, complaint, attendantName, attendantPhone, staffId, isEmergency = false }) {
+  if (!bedId) {                                                   // a room booked for this patient is used automatically
+    const booked = await db.one(`SELECT id FROM beds WHERE reserved_patient_id=$1 AND status='blocked' ORDER BY reserved_from NULLS LAST LIMIT 1`, [patientId], c);
+    if (booked) bedId = booked.id;
+  }
   if (bedId) {
     const bed = await db.one(`SELECT * FROM beds WHERE id=$1 FOR UPDATE`, [bedId], c);
+    if (bed && bed.status === 'blocked' && Number(bed.reserved_patient_id) === Number(patientId)) bed.status = 'free';   // their own booking
     if (!bed) throw notFound('Bed not found');
     if (bed.status !== 'free') throw bad(`Bed ${bed.bed_no} is ${bed.status}`);
   }
@@ -87,7 +92,7 @@ export async function admit(c, { patientId, deptId, doctorId, bedId, source, par
   await db.q(`INSERT INTO admissions(encounter_id,source,bed_id,provisional_dx,attendant_name,attendant_phone)
     VALUES ($1,$2,$3,$4,$5,$6)`, [enc.id, source, bedId || null, provisionalDx, attendantName, attendantPhone], c);
   if (bedId) {
-    await db.q(`UPDATE beds SET status='occupied', current_encounter_id=$2 WHERE id=$1`, [bedId, enc.id], c);
+    await db.q(`UPDATE beds SET status='occupied', current_encounter_id=$2, reserved_patient_id=NULL, reserved_from=NULL, reserved_note=NULL, reserved_by=NULL, reserved_at=NULL WHERE id=$1`, [bedId, enc.id], c);
     await db.q(`INSERT INTO bed_movements(encounter_id,bed_id) VALUES ($1,$2)`, [enc.id, bedId], c);
   }
   await createBill(c, { patientId, encounterId: enc.id, kind: 'IP', staffId });

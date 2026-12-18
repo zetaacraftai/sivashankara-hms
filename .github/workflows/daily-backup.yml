@@ -18,6 +18,8 @@ on:
 jobs:
   backup:
     runs-on: ubuntu-latest
+    env:
+      HAS_MAIL: ${{ secrets.MAIL_USERNAME != '' }}
     steps:
       - name: Check settings
         env:
@@ -41,9 +43,7 @@ jobs:
               --symmetric --cipher-algo AES256 -o "hms-$(date -u +%F).dump.gpg" hms.dump
           rm hms.dump
       - name: Email the backup (only if the MAIL_* secrets are set)
-        if: ${{ env.MAIL_USERNAME != '' }}
-        env:
-          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+        if: env.HAS_MAIL == 'true'
         uses: dawidd6/action-send-mail@v3
         with:
           server_address: smtp.gmail.com

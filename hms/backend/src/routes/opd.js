@@ -3,7 +3,8 @@ import { Router } from 'express';
 import { db, tx, auth, bad, need, todayLocal, toPaise, toRupees, audit, config } from '../core.js';
 import { ready } from '../upgrade.js';
 import { nextUhid } from '../services/ids.js';
-import { doctorOf, encMine, assertEncounter } from '../services/scope.js';
+import { doctorOf, encMine, assertEncounter, assertPatient } from '../services/scope.js';
+import { bookFollowUp } from '../services/followup.js';
 import { setStage, getEncounter, nextToken, createBill, addItem, addPayment, admit, ipBill } from '../services/flow.js';
 import { broadcastQueue, broadcastCounts, liveCounts, queueFor, emitTo } from '../realtime.js';
 import { sendWhatsApp } from '../services/whatsapp.js';
@@ -195,6 +196,27 @@ r.get('/appointments', auth(), async (req, res) => {
     FROM appointments a JOIN departments d ON d.id=a.dept_id LEFT JOIN staff s ON s.id=a.doctor_id LEFT JOIN patients p ON p.id=a.patient_id
     WHERE a.appt_date = COALESCE($1::date, $2::date) ORDER BY a.status, a.created_at`, [req.query.date || null, todayLocal()]));
 });
+// Next visit date entered by reception or the doctor: books the visit and WhatsApps the patient
+r.post('/follow-ups', auth('receptionist', 'doctor', 'nurse'), async (req, res) => {
+  need(req.body, 'patient_id', 'date');
+  const b = req.body;
+  if (doctorOf(req)) await assertPatient(req, b.patient_id);
+  let deptId = b.dept_id, doctorId = b.doctor_id || null;
+  if (b.encounter_id) { const e = await db.one('SELECT dept_id, doctor_id FROM encounters WHERE id=$1', [b.encounter_id]); deptId ||= e?.dept_id; doctorId ||= e?.doctor_id; }
+  if (req.user.role === 'doctor') doctorId ||= req.user.sub;
+  if (!doctorId) doctorId = (await db.one(`SELECT doctor_id FROM encounters WHERE patient_id=$1 AND doctor_id IS NOT NULL ${deptId ? 'AND dept_id=$2' : ''}
+    ORDER BY opened_at DESC LIMIT 1`, deptId ? [b.patient_id, deptId] : [b.patient_id]))?.doctor_id || null;   // their usual doctor
+  if (!deptId) deptId = (await db.one('SELECT reg_dept_id FROM patients WHERE id=$1', [b.patient_id]))?.reg_dept_id;
+  if (!deptId) throw bad('Choose the department');
+  let out;
+  try {
+    out = await tx((c) => bookFollowUp(c, { patientId: b.patient_id, date: b.date, deptId, doctorId, note: b.note, source: req.user.role === 'doctor' ? 'follow_up' : 'desk', staffId: req.user.sub }));
+  } catch (e) { if (e.status === 400) throw bad(e.message); throw e; }
+  audit(req.user.sub, 'book_follow_up', 'appointment', out?.id, { date: b.date });
+  emitTo('role:receptionist', 'appointment:new', {});
+  res.status(201).json(out);
+});
+
 r.post('/appointments/:id/status', auth('receptionist'), async (req, res) => {
   if (!['confirmed', 'cancelled', 'no_show'].includes(req.body.status)) throw bad('Invalid status');
   res.json(await db.one('UPDATE appointments SET status=$2 WHERE id=$1 RETURNING *', [req.params.id, req.body.status]));
@@ -269,6 +291,8 @@ export async function orderInvestigations(c, e, list, staffId, phase = 'primary'
 export async function insertPrescription(c, e, p, staffId) {
   const rx = await db.one(`INSERT INTO prescriptions(encounter_id,patient_id,prescribed_by,advice,follow_up_on) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
     [e.id, e.patient_id, staffId, p.advice || null, p.follow_up_on || null], c);
+  if (p.follow_up_on) rx.follow_up = await bookFollowUp(c, { patientId: e.patient_id, date: p.follow_up_on, deptId: e.dept_id,
+    doctorId: e.doctor_id || staffId, note: 'Review visit', source: 'follow_up', staffId });
   for (const i of p.items) {
     if (!i.drug_text && !i.medicine_id) continue;
     let name = i.drug_text;

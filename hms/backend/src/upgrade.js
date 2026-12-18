@@ -13,6 +13,8 @@ export async function ensureUpgrades() {
     'reserved_by integer REFERENCES staff(id)', 'reserved_at timestamptz'])
     await db.q(`ALTER TABLE beds ADD COLUMN IF NOT EXISTS ${col}`);
   await db.q(`ALTER TABLE procedures ADD COLUMN IF NOT EXISTS pre_op_done_at timestamptz`);
+  await db.q(`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS reminded_at timestamptz`);
+  await db.q(`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS booked_by integer REFERENCES staff(id)`);
   await db.q(`ALTER TABLE procedures ADD COLUMN IF NOT EXISTS pre_op_done_by integer REFERENCES staff(id)`);
   await db.q(`UPDATE departments SET id_prefix = CASE code WHEN 'ORTHO' THEN 'OR' WHEN 'IVF' THEN 'IV' WHEN 'PAED' THEN 'PD'
     ELSE upper(left(code,2)) END WHERE id_prefix IS NULL`);

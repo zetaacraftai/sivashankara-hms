@@ -1,10 +1,11 @@
 // Waiting-room TV. Open /display (all departments) or /display?depts=ORTHO,IVF. No login needed.
 import { useEffect, useState } from 'react';
-import { api, getSocket, deptCls } from '../api.js';
+import { api, getSocket, deptCls, loadDeptColors } from '../api.js';
 import { Cross } from '../components/ui.jsx';
 import { playSound } from '../components/AlarmCenter.jsx';
 
 export default function Display() {
+  useEffect(() => { loadDeptColors(); }, []);
   const depts = new URLSearchParams(location.search || location.hash.split('?')[1] || '').get('depts') || '';
   const [rows, setRows] = useState([]);
   const [now, setNow] = useState(new Date());
@@ -39,12 +40,14 @@ export default function Display() {
         {Object.values(docs).map((d) => {
           const cur = d.list.find((r) => ['in_consult', 'in_revisit'].includes(r.stage));
           const next = d.list.filter((r) => r !== cur);
+          const upNext = next[0];
+          const later = next.slice(1, 9);
           return (
             <div key={d.doctor_id} className={`tv-doc ${deptCls(d.dept_code)}`}>
-              <div><h2 style={{ fontSize: 24 }}>{d.doctor}</h2><span style={{ color: '#8FB0C3' }}>{d.dept}</span></div>
-              <div className="tv-now"><div className="n">{cur ? cur.token_no : '—'}</div><div style={{ color: '#CFE0EA', fontSize: 18 }}>{cur ? 'Now consulting' : 'Doctor is free'}</div></div>
-              <div><div style={{ color: '#8FB0C3', marginBottom: 8 }}>Next · తదుపరి</div>
-                <div className="tv-next">{next.slice(0, 10).map((r) => <span key={r.token_no}>{r.token_no}{r.stage === 'revisit_waiting' ? ' R' : ''}</span>)}{!next.length && <span style={{ opacity: .5 }}>—</span>}</div></div>
+              <div className="tv-doc-h"><h2>{d.doctor}</h2><span>{d.dept}</span></div>
+              <div className="tv-now"><span className="tv-lab">Now · ఇప్పుడు</span><div className="n">{cur ? cur.token_no : '—'}</div><span className="tv-sub">{cur ? 'In with the doctor' : 'Doctor is free'}</span></div>
+              <div className="tv-upnext"><span className="tv-lab">Next · తదుపరి</span><div className="n2">{upNext ? `${upNext.token_no}${upNext.stage === 'revisit_waiting' ? ' R' : ''}` : '—'}</div><span className="tv-sub">{upNext ? 'Please be ready' : 'No one waiting'}</span></div>
+              <div className="tv-later">{later.length ? <><span className="tv-lab">Then</span><div className="tv-next">{later.map((r) => <span key={r.token_no}>{r.token_no}{r.stage === 'revisit_waiting' ? ' R' : ''}</span>)}</div></> : null}</div>
             </div>);
         })}
       </div>

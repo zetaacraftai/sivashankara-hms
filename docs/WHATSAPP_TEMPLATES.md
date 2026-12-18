@@ -13,5 +13,7 @@ Until `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_ID` are set in `.env`, messages are o
 | `ssh_appointment` | Website / portal booking | Appointment request {{1}} for {{2}} in {{3}} received. We will confirm shortly. | {{2}} న {{3}} విభాగంలో అపాయింట్‌మెంట్ అభ్యర్థన {{1}} అందింది. త్వరలో నిర్ధారిస్తాం. |
 | `ssh_discharged` | Discharge / referral | {{1}} has been discharged. Please follow the advice in the discharge summary. | {{1}} డిశ్చార్జ్ అయ్యారు. డిశ్చార్జ్ సమ్మరీలోని సూచనలు పాటించండి. |
 | `ssh_reminder` | Reminder with WhatsApp on | Reminder: {{1}}. {{2}} | గుర్తు: {{1}}. {{2}} |
+| `ssh_follow_up` | Doctor sets a review date, or reception books the next visit | Hello {{1}}, your next visit at Shivashankara Hospital is booked for {{2}} with {{3}}. Please bring your previous prescription. | నమస్కారం {{1}}, శివశంకర హాస్పిటల్‌లో మీ తదుపరి సందర్శన {{2}} న {{3}} గారి వద్ద బుక్ అయింది. దయచేసి మీ పాత ప్రిస్క్రిప్షన్ తీసుకురండి. |
+| `ssh_follow_up_reminder` | Day before the booked visit, after 9 am | Reminder {{1}}: your visit is tomorrow, {{2}}, with {{3}}. Reply or call the hospital to change it. | గుర్తు {{1}}: మీ సందర్శన రేపు, {{2}} న, {{3}} గారి వద్ద. మార్చాలంటే హాస్పిటల్‌కు కాల్ చేయండి. |
 
 Staff always receive English; patients receive their chosen language (`patients.preferred_lang`).

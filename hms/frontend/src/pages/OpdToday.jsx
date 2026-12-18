@@ -5,6 +5,7 @@ import { useAuth } from '../auth.jsx';
 import { RxPrintModal } from '../components/RxPrint.jsx';
 import { useLoad, useSocket, useAction, useConfirm, Tabs, DeptTabs, StageTag, DeptTag, Journey, Empty, Icon, useLive, FilterBar, rowMatches, useArrivals, NewTag } from '../components/ui.jsx';
 import BillModal from '../components/BillModal.jsx';
+import NextVisit from '../components/NextVisit.jsx';
 
 const GROUPS = {
   all: null,
@@ -80,7 +81,8 @@ export default function OpdToday() {
                   </div>
                 </td>
               </tr>
-              {open === r.id && <tr><td colSpan="6" className={deptCls(r.dept_code)}><Journey kind="OP" stage={r.stage} outcome={r.outcome} dept={r.dept_code} /></td></tr>}
+              {open === r.id && <tr><td colSpan="6" className={deptCls(r.dept_code)}><Journey kind="OP" stage={r.stage} outcome={r.outcome} dept={r.dept_code} />
+                {['receptionist', 'admin', 'doctor'].includes(user.role) && r.stage !== 'cancelled' && <NextVisit compact patientId={r.patient_id} encounterId={r.id} deptId={r.dept_id} doctorId={r.doctor_id} />}</td></tr>}
             </Fragment>))}</tbody>
           </table>
         )}

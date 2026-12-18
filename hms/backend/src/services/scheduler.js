@@ -3,6 +3,7 @@
 //   2. creates one delivery per recipient and pushes it live (sound + vibration in the app),
 //   3. sends WhatsApp if enabled, 4. computes the next fire time,
 //   5. re-fires snoozed deliveries whose snooze has expired.
+import { sendFollowUpReminders } from './followup.js';
 import { db, tx, pool } from '../core.js';
 import { emitTo } from '../realtime.js';
 import { nextOccurrence } from './recurrence.js';
@@ -84,6 +85,8 @@ export function startScheduler(everyMs = 15000) {
   };
   run();
   timer = setInterval(run, everyMs);
+  // follow-up reminders: checked every 10 minutes, sent once a day after 9 am
+  setInterval(() => { if (Date.now() >= pausedUntil) sendFollowUpReminders().catch((e) => console.error('follow-up reminders', e.message)); }, 10 * 60 * 1000);
   // daily: make sure next months' partitions exist
   setInterval(() => db.q('SELECT ensure_month_partitions(1,3)').catch(() => {}), 6 * 3600 * 1000);
 }

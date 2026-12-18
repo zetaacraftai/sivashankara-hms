@@ -64,9 +64,9 @@ r.get('/summary', auth(), async (req, res) => {
       db.one(`SELECT COALESCE(sum(net-paid),0) AS due, count(*)::int AS bills, COALESCE(sum(gross),0) AS billed_gross, COALESCE(sum(discount),0) AS discount,
           COALESCE(sum(net),0) AS billed_net
         FROM bills WHERE status<>'cancelled' AND (created_at ${IST})::date BETWEEN $1 AND $2`, [from, to]),
-      db.many(`SELECT dp.code, sum(CASE WHEN p.kind='refund' THEN -p.amount ELSE p.amount END) AS amount
+      db.many(`SELECT dp.code, dp.name, sum(CASE WHEN p.kind='refund' THEN -p.amount ELSE p.amount END) AS amount
         FROM payments p JOIN bills b ON b.id=p.bill_id JOIN encounters e ON e.id=b.encounter_id JOIN departments dp ON dp.id=e.dept_id
-        WHERE (p.at ${IST})::date BETWEEN $1 AND $2 GROUP BY 1`, [from, to]),
+        WHERE (p.at ${IST})::date BETWEEN $1 AND $2 GROUP BY 1,2`, [from, to]),
       db.many(`SELECT (at ${IST})::date::text AS day, sum(CASE WHEN kind='refund' THEN -amount ELSE amount END) AS amount
         FROM payments WHERE (at ${IST})::date BETWEEN $1 AND $2 GROUP BY 1 ORDER BY 1`, [from, to]),
     ]);
@@ -78,7 +78,7 @@ r.get('/summary', auth(), async (req, res) => {
       by_mode: modes.map((m) => ({ mode: m.mode, amount: rupees(m.amount), n: m.n })),
       by_kind: kinds.map((k) => ({ kind: k.kind, amount: rupees(k.amount) })),
       by_item: itemKinds.map((k) => ({ kind: k.kind, amount: rupees(k.amount), n: k.n })),
-      by_dept: deptMoney.map((k) => ({ code: k.code, amount: rupees(k.amount) })),
+      by_dept: deptMoney.map((k) => ({ code: k.code, name: k.name, amount: rupees(k.amount) })),
       daily: dailyMoney.map((k) => ({ day: k.day, amount: rupees(k.amount) })),
     };
   }

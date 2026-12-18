@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { api, inr, fmtDT, ROLE_LABEL } from '../api.js';
 import { useLoad, useAction, Seg, Tabs, Field, Modal, Empty, Icon, DeptTag, Select, FilterBar, rowMatches } from '../components/ui.jsx';
 import { DateRange, presetRange, rangeLabel } from '../components/Period.jsx';
+import { loadDeptColors } from '../api.js';
 
 function StaffForm({ s, depts, onClose, onSaved }) {
   const [f, setF] = useState(s || { role: 'doctor' });
@@ -81,6 +82,53 @@ export function StorageBar({ s }) {
   );
 }
 
+// Common departments a multi-speciality hospital adds; the admin can also type any other
+const COMMON_DEPTS = [
+  ['GENMED', 'General Medicine', 'జనరల్ మెడిసిన్', 'GM', '#0F766E'], ['GENSURG', 'General Surgery', 'జనరల్ సర్జరీ', 'GS', '#B45309'],
+  ['OBG', 'Obstetrics & Gynaecology', 'ప్రసూతి & స్త్రీ వ్యాధులు', 'OG', '#BE185D'], ['ENT', 'ENT', 'చెవి, ముక్కు, గొంతు', 'EN', '#4D7C0F'],
+  ['DERM', 'Dermatology', 'చర్మ వ్యాధులు', 'DE', '#A16207'], ['CARDIO', 'Cardiology', 'హృద్రోగ విభాగం', 'CA', '#B91C1C'],
+  ['NEURO', 'Neurology', 'నరాల విభాగం', 'NE', '#4338CA'], ['PHYSIO', 'Physiotherapy', 'ఫిజియోథెరపీ', 'PT', '#0E7490'],
+  ['DENTAL', 'Dental', 'దంత విభాగం', 'DN', '#475569'], ['OPHTH', 'Ophthalmology', 'కంటి విభాగం', 'OP', '#7C3AED'],
+];
+function AddDepartment({ existing, onClose, onDone }) {
+  const [f, setF] = useState({ code: '', name: '', name_te: '', id_prefix: '', theme_color: '#0F766E', consult_fee: 500, revisit_free_days: 7 });
+  const [run, busy] = useAction();
+  const [tried, setTried] = useState(false);
+  const used = new Set(existing.map((d) => d.code)), usedP = new Set(existing.map((d) => d.id_prefix));
+  const pick = ([code, name, te, pre, col]) => setF({ ...f, code, name, name_te: te, id_prefix: pre, theme_color: col });
+  const errs = {
+    name: !f.name.trim() && 'Enter the department name',
+    code: (!/^[A-Za-z]{2,12}$/.test(f.code) && 'Letters only, 2 to 12') || (used.has(f.code.toUpperCase()) && 'This code is already used'),
+    id_prefix: (!/^[A-Za-z]{2}$/.test(f.id_prefix) && 'Exactly 2 letters') || (usedP.has(f.id_prefix.toUpperCase()) && 'This prefix is already used'),
+  };
+  const save = async () => { setTried(true); if (Object.values(errs).some(Boolean)) return;
+    if (await run(() => api.post('/admin/departments', { ...f, consult_fee: Number(f.consult_fee), revisit_free_days: Number(f.revisit_free_days) }), `${f.name} added`)) onDone(); };
+  const err = (k) => (tried ? errs[k] || undefined : undefined);
+  const prefix = (f.id_prefix || '??').toUpperCase();
+  return (
+    <Modal wide title="Add a department" onClose={onClose} footer={<><span className="small muted grow">Patient IDs will look like <b className="num">{prefix}0000001</b></span>
+      <button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy} onClick={save}>Add department</button></>}>
+      <div className="stack">
+        <Field label="Quick pick"><div className="chip-pick">{COMMON_DEPTS.filter((d) => !used.has(d[0])).map((d) => <button key={d[0]} type="button" className={f.code === d[0] ? 'on' : ''} onClick={() => pick(d)}>{d[1]}</button>)}</div></Field>
+        <div className="grid-2">
+          <Field label="Department name" required error={err('name')}><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+          <Field label="Telugu name"><input className="input te" value={f.name_te} onChange={(e) => setF({ ...f, name_te: e.target.value })} /></Field>
+        </div>
+        <div className="grid-3">
+          <Field label="Short code" required error={err('code')}><input className="input" value={f.code} maxLength={12} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase().replace(/[^A-Z]/g, '') })} placeholder="e.g. ENT" /></Field>
+          <Field label="Patient-ID prefix" required error={err('id_prefix')}><input className="input" value={f.id_prefix} maxLength={2} onChange={(e) => setF({ ...f, id_prefix: e.target.value.toUpperCase().replace(/[^A-Z]/g, '') })} placeholder="e.g. EN" /></Field>
+          <Field label="Colour"><div className="row"><input type="color" className="color-in" value={f.theme_color} onChange={(e) => setF({ ...f, theme_color: e.target.value })} /><span className="tag" style={{ background: `${f.theme_color}22`, color: f.theme_color }}>{f.name || 'Preview'}</span></div></Field>
+        </div>
+        <div className="grid-2">
+          <Field label="Consultation fee (₹)" required><input className="input" type="number" min="0" value={f.consult_fee} onChange={(e) => setF({ ...f, consult_fee: e.target.value })} /></Field>
+          <Field label="Free revisit within (days)"><input className="input" type="number" min="0" value={f.revisit_free_days} onChange={(e) => setF({ ...f, revisit_free_days: e.target.value })} /></Field>
+        </div>
+        <p className="small muted">Next: add the department's doctors under Staff (role Doctor, this department). The prefix cannot be changed once patients are registered.</p>
+      </div>
+    </Modal>
+  );
+}
+
 export default function Admin() {
   const [tab, setTab] = useState('reports');
   const [staff, reloadS] = useLoad(() => api.get('/admin/staff'));
@@ -90,6 +138,7 @@ export default function Admin() {
   const [store, reloadStore] = useLoad(() => (tab === 'storage' ? api.get('/admin/maintenance/storage') : Promise.resolve(null)), [tab]);
   const [audit] = useLoad(() => (tab === 'audit' ? api.get('/admin/audit') : Promise.resolve(null)), [tab]);
   const [edit, setEdit] = useState(null);
+  const [newDept, setNewDept] = useState(null);
   const [run] = useAction();
   const [sq, setSq] = useState(''), [srole, setSrole] = useState('');
   const staffList = (staff || []).filter((s) => (!srole || s.role === srole) && rowMatches(s, sq));
@@ -138,11 +187,19 @@ export default function Admin() {
             <td style={{ textAlign: 'right' }}><button className="btn sm" onClick={() => setEdit(s)}>Edit</button></td></tr>)}</tbody></table></div>
       </div>}
 
-      {tab === 'depts' && <div className="panel table-wrap"><table className="table"><thead><tr><th>Department</th><th>Telugu name</th><th>Consultation fee</th><th>Free revisit within</th><th></th></tr></thead>
-        <tbody>{depts?.map((d) => <tr key={d.id}><td><DeptTag code={d.code}>{d.name}</DeptTag></td><td className="te">{d.name_te}</td>
+      {tab === 'depts' && <div className="stack">
+        <div className="row wrap"><button className="btn primary" onClick={() => setNewDept({})}><Icon name="plus" />Add department</button>
+          <span className="small muted">Each department gets its own patient-ID prefix, colour, fee, queue, tabs and TV column.</span></div>
+        <div className="panel table-wrap"><table className="table"><thead><tr><th>Department</th><th>ID prefix</th><th>Telugu name</th><th>Colour</th><th>Consultation fee (₹)</th><th>Free revisit within</th><th>Shown</th></tr></thead>
+        <tbody>{depts?.map((d) => <tr key={d.id} style={{ opacity: d.is_active ? 1 : .55 }}><td><DeptTag code={d.code}>{d.name}</DeptTag><div className="small muted">{d.code}</div></td>
+          <td><span className="pid-badge num">{d.id_prefix || '—'}</span></td>
+          <td><input className="input te" style={{ width: 150 }} defaultValue={d.name_te || ''} onBlur={(e) => e.target.value !== (d.name_te || '') && run(() => api.patch(`/admin/departments/${d.id}`, { name_te: e.target.value }), 'Saved').then(reloadD)} /></td>
+          <td><input type="color" className="color-in" defaultValue={d.theme_color || '#0EA5E9'} aria-label={`Colour of ${d.name}`} onChange={(e) => { const v = e.target.value; clearTimeout(window.__dc); window.__dc = setTimeout(() => run(() => api.patch(`/admin/departments/${d.id}`, { theme_color: v }), 'Colour saved').then(() => { reloadD(); loadDeptColors(true); }), 400); }} /></td>
           <td><input className="input" style={{ width: 110 }} type="number" defaultValue={d.consult_fee} onBlur={(e) => Number(e.target.value) !== d.consult_fee && run(() => api.patch(`/admin/departments/${d.id}`, { consult_fee: Number(e.target.value) }), 'Fee updated').then(reloadD)} /></td>
           <td><div className="row"><input className="input" style={{ width: 80 }} type="number" defaultValue={d.revisit_free_days} onBlur={(e) => run(() => api.patch(`/admin/departments/${d.id}`, { revisit_free_days: Number(e.target.value) }), 'Saved').then(reloadD)} /> days</div></td>
-          <td><span className={`tag ${d.is_active ? 'ok' : ''}`}>{d.is_active ? 'Active' : 'Hidden'}</span></td></tr>)}</tbody></table></div>}
+          <td><label className="check"><input type="checkbox" checked={d.is_active} onChange={(e) => run(() => api.patch(`/admin/departments/${d.id}`, { is_active: e.target.checked }), e.target.checked ? `${d.name} shown` : `${d.name} hidden from desks`).then(reloadD)} />{d.is_active ? 'Active' : 'Hidden'}</label></td></tr>)}</tbody></table></div>
+      </div>}
+      {newDept && <AddDepartment existing={depts || []} onClose={() => setNewDept(null)} onDone={() => { setNewDept(null); reloadD(); loadDeptColors(true); }} />}
 
       {tab === 'storage' && <div className="stack">
         {store && <StorageBar s={store} />}

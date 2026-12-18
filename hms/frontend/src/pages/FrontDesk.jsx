@@ -1,6 +1,7 @@
 // Reception: find or register patient → OPD token (with fee) or Emergency admission
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import NextVisit from '../components/NextVisit.jsx';
 import { api, inr, ageOf, deptCls, fmtTime } from '../api.js';
 import { Field, Modal, Empty, Seg, SearchBox, DeptTag, StageTag, Choice, useLoad, useAction, useSocket, Icon, Select, useLive, useArrivals, useConfirm } from '../components/ui.jsx';
 
@@ -193,6 +194,7 @@ export default function FrontDesk() {
               <Link className="btn sm" to={`/history/${patient.uhid}`}>History</Link>
             </div>
           )}
+          {patient && <div className="panel panel-b"><NextVisit patientId={patient.id} deptId={opd.dept_id || patient.reg_dept_id} doctorId={opd.doctor_id || undefined} /></div>}
 
           {mode === 'opd' ? (
             <div className="panel">

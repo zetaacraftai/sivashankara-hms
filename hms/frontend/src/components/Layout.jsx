@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { api, ROLE_LABEL, tvLinkProps, figureLink } from '../api.js';
+import { api, ROLE_LABEL, tvLinkProps, figureLink, loadDeptColors, deptCls } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { Icon, Cross, useSocket } from './ui.jsx';
 import AlarmCenter from './AlarmCenter.jsx';
@@ -39,6 +39,7 @@ function allowed(item, user) {
 }
 
 export default function Layout() {
+  useEffect(() => { loadDeptColors(); }, []);
   const { user, logout } = useAuth();
   const [counts, setCounts] = useState(null);
   const [open, setOpen] = useState(false);
@@ -48,7 +49,8 @@ export default function Layout() {
   useSocket('counts:update', setCounts);
 
   // the sidebar and accents follow the department: Ortho sky blue, IVF pink, Paediatrics lilac; other roles keep navy
-  const theme = user.dept_code === 'IVF' ? 'theme-ivf rail-tinted' : user.dept_code === 'PAED' ? 'theme-paed rail-tinted' : user.dept_code === 'ORTHO' ? 'theme-ortho rail-tinted' : '';
+  const theme = user.dept_code === 'IVF' ? 'theme-ivf rail-tinted' : user.dept_code === 'PAED' ? 'theme-paed rail-tinted' : user.dept_code === 'ORTHO' ? 'theme-ortho rail-tinted'
+    : user.dept_code ? `theme-custom rail-tinted ${deptCls(user.dept_code)}` : '';   // departments added later use their own colour
   useEffect(() => { document.body.className = theme; }, [theme]);
   const items = NAV.filter((i) => allowed(i, user)).filter((i, k, arr) => !i.group || (arr[k + 1] && !arr[k + 1].group));
 

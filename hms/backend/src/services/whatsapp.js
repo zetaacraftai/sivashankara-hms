@@ -14,6 +14,8 @@ const preview = {
   discharged:       (p) => `${p[0]} discharged`,
   bill:             (p) => `Bill ${p[0]}: ₹${p[1]}`,
   reminder:         (p) => `⏰ ${p[0]} — ${p[1] || ''}`,
+  follow_up:        (p) => `${p[0]}: next visit booked on ${p[1]} with ${p[2]}`,
+  follow_up_reminder: (p) => `${p[0]}: reminder — your visit is tomorrow, ${p[1]}, with ${p[2]}`,
 };
 
 export function sendWhatsApp(phone, template, params = [], lang = 'te') {

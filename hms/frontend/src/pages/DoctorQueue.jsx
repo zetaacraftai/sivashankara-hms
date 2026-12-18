@@ -4,6 +4,7 @@ import { api, ageOf, fmtTime, fmtDate, deptCls } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useLoad, useSocket, useLive, useAction, useConfirm, Journey, Empty, Field, Modal, Tabs, Icon, Select, FilterBar, rowMatches, useArrivals, NewTag } from '../components/ui.jsx';
 import { RxPrintModal } from '../components/RxPrint.jsx';
+import NextVisit from '../components/NextVisit.jsx';
 import { Vitals, InvestigationPicker, RxEditor, Results } from '../components/Clinical.jsx';
 import PatientHistory from '../components/PatientHistory.jsx';
 import { playSound } from '../components/AlarmCenter.jsx';
@@ -215,6 +216,8 @@ export default function DoctorQueue() {
                   </div>
                   <div className="panel-b stack"><SavedRx list={saved} onPrint={setPrintId} /><RxEditor value={rx} onChange={setRx} /></div>
                 </div>
+
+                <div className="panel panel-b"><NextVisit patientId={enc.patient_id} encounterId={enc.id} deptId={enc.dept_id} doctorId={enc.doctor_id} /></div>
 
                 <div className="finish-bar">
                   <span className="small muted grow"><b className="next-hint">Next: {next === 'tests' ? 'send for tests' : next === 'pharmacy' ? 'send to pharmacy' : 'finish the visit (out)'}</b>{savedOpen.length ? ' · prescription is waiting at the pharmacy' : ''}

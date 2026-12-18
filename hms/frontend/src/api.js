@@ -54,7 +54,23 @@ export const DEPT = {
   IVF: { cls: 'd-ivf', short: 'IVF' },
   PAED: { cls: 'd-paed', short: 'Paeds' },
 };
-export const deptCls = (code) => DEPT[code]?.cls || 'd-gen';
+export const deptCls = (code) => DEPT[code]?.cls || (code ? `d-x-${String(code).toLowerCase()}` : 'd-gen');
+
+/** Departments added by the admin get their colour from the database (built-in three keep their tokens) */
+let deptColorsLoaded = false;
+export function loadDeptColors(force = false) {
+  if (deptColorsLoaded && !force) return; deptColorsLoaded = true;
+  api('/public/departments', { token: '' }).then((list) => {
+    const css = (list || []).filter((d) => !DEPT[d.code] && /^#[0-9a-f]{6}$/i.test(d.theme_color || '')).map((d) => {
+      const c = d.theme_color, k = `d-x-${d.code.toLowerCase()}`;
+      DEPT[d.code] = { cls: k, short: d.name.split(/[ &]/)[0] };
+      return `.${k}{--d:${c};--d-tint:color-mix(in srgb,${c} 13%,#fff);--d-deep:color-mix(in srgb,${c} 72%,#000)}`;
+    }).join('');
+    let el = document.getElementById('dept-colors');
+    if (!el) { el = document.createElement('style'); el.id = 'dept-colors'; document.head.appendChild(el); }
+    el.textContent = css;
+  }).catch(() => { deptColorsLoaded = false; });
+}
 
 export const STAGE_LABEL = {
   registered: 'Fee pending', waiting: 'Waiting', in_consult: 'With doctor', investigations: 'At tests',

@@ -29,7 +29,7 @@ export default function Appointments() {
             <tr key={a.id} className={`${deptCls(a.dept_code)} dept-edge ${isNew(a) ? 'is-new' : ''}`}>
               <td><b>{a.name}</b>{isNew(a) && <NewTag />}<div className="small muted">{a.phone}{a.uhid ? ` · ${a.uhid}` : ' · new patient'}</div></td>
               <td><DeptTag code={a.dept_code}>{a.dept}</DeptTag><div className="small muted">{a.doctor || 'Any doctor'}</div></td>
-              <td>{a.slot || '—'}</td><td className="small">{a.reason}</td>
+              <td>{a.slot || '—'}</td><td className="small">{a.source === 'follow_up' ? <span className="tag accent">Doctor follow-up</span> : a.source === 'desk' ? <span className="tag accent">Next visit (desk)</span> : null} {a.reason}{a.reminded_at && <div className="muted">Reminder sent</div>}</td>
               <td><span className={`tag ${a.status === 'checked_in' ? 'ok' : a.status === 'cancelled' ? 'danger' : 'accent'}`}>{a.status.replace('_', ' ')}</span></td>
               <td><div className="row" style={{ justifyContent: 'flex-end' }}>
                 {['requested', 'confirmed'].includes(a.status) && <>

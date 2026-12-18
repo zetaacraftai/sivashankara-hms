@@ -105,7 +105,7 @@ export function PeriodSummary({ user, from, to }) {
       {f && (
         <section className="panel finance">
           <div className="panel-h"><h3>Finance · {rangeLabel(from, to)}</h3><Link className="small" to="/billing">Open billing</Link></div>
-          <div className="figures money">
+          <div className="figures money fit" style={{ '--n': 7 }}>
             <div className="hl"><b>{inr(f.collected)}</b><span>Collected (after refunds)</span></div>
             <div><b>{inr(f.billed)}</b><span>Billed in period · {f.bills} bills</span></div>
             <div><b>{inr(f.discounts)}</b><span>Discounts</span></div>
@@ -117,7 +117,7 @@ export function PeriodSummary({ user, from, to }) {
           <div className="fin-grid">
             <div><h4>Collected by payment mode</h4><Bars rows={f.by_mode} label={(r) => MODE[r.mode] || r.mode} value={(r) => r.amount} /></div>
             <div><h4>Collected by bill type</h4><Bars rows={f.by_kind} label={(r) => KIND[r.kind] || r.kind} value={(r) => r.amount} /></div>
-            <div><h4>Collected by department</h4><Bars rows={f.by_dept} label={(r) => ({ ORTHO: 'Orthopaedics', IVF: 'IVF & Fertility', PAED: 'Paediatrics' }[r.code] || r.code)} value={(r) => r.amount} cls={(r) => `${deptCls(r.code)} dept-bar`} /></div>
+            <div><h4>Collected by department</h4><Bars rows={f.by_dept} label={(r) => r.name || r.code} value={(r) => r.amount} cls={(r) => `${deptCls(r.code)} dept-bar`} /></div>
             <div><h4>Billed by service</h4><Bars rows={f.by_item} label={(r) => ITEM[r.kind] || r.kind} value={(r) => r.amount} /></div>
           </div>
           {dayCount > 1 && <div className="panel-b"><h4>Collected per day</h4><DailyColumns rows={f.daily} from={from} to={to} value={(r) => r.amount} money /></div>}
@@ -125,7 +125,7 @@ export function PeriodSummary({ user, from, to }) {
 
       <section className="panel">
         <div className="panel-h"><h3>{user.role === 'doctor' ? 'Your work' : 'Activity'} · {rangeLabel(from, to)}</h3></div>
-        <div className="figures flat">{keys.filter((k) => a[k] != null).map((k) => (
+        <div className="figures flat fit" style={{ '--n': keys.filter((k) => a[k] != null).length }}>{keys.filter((k) => a[k] != null).map((k) => (
           <div key={k}><b>{a[k]}</b><span>{TILE_LABEL[k]}</span></div>))}</div>
         {!['lab_tech', 'radiology_tech', 'pharmacist'].includes(user.role) && (
           <div className="fin-grid two">

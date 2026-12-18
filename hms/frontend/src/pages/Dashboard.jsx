@@ -27,7 +27,7 @@ function ReceptionToday() {
   useLive(() => { reloadDue(); reloadA(); reloadO(); }, ['appointment:new', 'billing:due']);
   const [printId, setPrintId] = useState(null);
   const attention = (opd || []).filter((r) => ['registered', 'revisit_waiting', 'pharmacy'].includes(r.stage));
-  const isNewA = useArrivals(attention, (r) => `${r.id}:${r.stage}`);
+  const isNewA = useArrivals(opd ? attention : null, (r) => `${r.id}:${r.stage}`);   // null until loaded, so the first load is not marked new
   const pendingAppts = (appts || []).filter((a) => ['requested', 'confirmed'].includes(a.status));
   const checkIn = (a) => nav(`/desk?phone=${a.phone}&appt=${a.id}&dept=${a.dept_id}${a.doctor_id ? `&doctor=${a.doctor_id}` : ''}`);
   const dueTotal = (due || []).reduce((s, b) => s + b.due, 0);
@@ -66,6 +66,9 @@ function ReceptionToday() {
   );
 }
 
+// Roles that look after the whole hospital see the hospital-wide live panels; others see only their own work
+const HOSPITAL_VIEW = ['receptionist', 'nurse', 'admin'];
+
 // Each role sees its own patient list first on the Overview
 const ROLE_LIST = {
   doctor: { title: 'My patients today', link: ['/queue', 'Open my queue'], load: (u) => api.get(`/queue?doctor_id=${u.id}`) },
@@ -91,7 +94,7 @@ function RoleToday({ user }) {
     switch (user.role) {
       case 'doctor': return { key: r.encounter_id, token: r.token_no + (r.is_revisit ? 'R' : ''), name: r.full_name, sub: `${r.uhid} · ${r.gender} ${r.age ?? ''} · since ${fmtTime(r.queued_at)}`, tag: <StageTag stage={r.stage} />, now: ['in_consult', 'in_revisit'].includes(r.stage) };
       case 'pharmacist': return { key: r.id, token: r.kind === 'IP' ? 'IP' : r.token_no, name: r.full_name, sub: `${r.uhid} · ${r.doctor} · ${r.items.map((i) => i.drug).join(', ')}`, tag: <span className={`tag ${r.stage === 'pharmacy' || r.kind === 'IP' ? 'ok' : 'warn'}`}>{r.stage === 'pharmacy' || r.kind === 'IP' ? 'Ready' : 'Coming later'}</span>, print: r.id };
-      case 'lab_tech': case 'radiology_tech': return { key: r.id, token: r.kind === 'IP' ? 'IP' : '•', name: r.full_name, sub: `${r.uhid} · ${r.name} · ${fmtTime(r.ordered_at)}`, tag: r.status === 'ordered' ? <span className="tag warn">Awaiting payment</span> : <span className="tag accent">{r.status.replace('_', ' ')}</span> };
+      case 'lab_tech': case 'radiology_tech': return { key: r.id, token: r.kind === 'IP' ? 'IP' : 'OP', name: r.full_name, sub: `${r.uhid} · ${r.name} · ${fmtTime(r.ordered_at)}`, tag: r.status === 'ordered' ? <span className="tag warn">Awaiting payment</span> : <span className="tag accent">{r.status.replace('_', ' ')}</span> };
       case 'nurse': return { to: `/ip/${r.id}`, key: r.id, token: r.bed_no || '—', name: r.full_name, sub: `${r.uhid} · ${r.ward || 'no bed yet'} · ${r.doctor || ''}`, tag: <StageTag stage={r.stage} /> };
       default: return { key: r.id, token: '₹', name: r.full_name, sub: `${r.bill_no} · ${r.kind}`, tag: <span className="num">{inr(r.due)}</span> };
     }
@@ -159,9 +162,9 @@ export default function Dashboard() {
         <h2 className="section-h">Right now <span className="live-pill">Live</span></h2>
         <RoleToday user={user} />
 
-        {counts && user.role !== 'doctor' && (
-          <div className="figures">{[
-            ['opd', counts.op_today, 'OPD visits today'], ['waiting', counts.waiting, 'Waiting for doctor', 'hl'], ['tests', counts.investigations, 'At lab / imaging'],
+        {counts && HOSPITAL_VIEW.includes(user.role) && (
+          <div className="figures fit" style={{ '--n': 6 }}>{[
+            ['waiting', counts.waiting, 'Waiting for doctor', 'hl'], ['tests', counts.investigations, 'At lab / imaging'],
             ['revisit', counts.revisit, 'Back for revisit'], ['pharmacy', counts.pharmacy, 'At pharmacy'], ['admitted', counts.ip_current, 'In-patients now'],
             ['beds', counts.beds.free, `Beds free of ${counts.beds.total}`],
           ].map(([k, n, l, cls]) => { const to = figureLink(k, user.role); return to
@@ -174,7 +177,7 @@ export default function Dashboard() {
       {user.role === 'admin' && <StorageAlert />}
       {live && ['receptionist', 'admin'].includes(user.role) && <ReceptionToday />}
 
-      {live && user.role !== 'doctor' && <div className="split-even">
+      {live && HOSPITAL_VIEW.includes(user.role) && <div className="split-even">
         <section className="panel">
           <div className="panel-h"><h3><Link to="/opd">Departments today</Link></h3>
             <div className="row wrap"><span className="tag warn">{counts?.pending_investigations ?? 0} tests pending</span><span className="tag accent">{counts?.pending_prescriptions ?? 0} to dispense</span></div></div>

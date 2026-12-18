@@ -1,4 +1,5 @@
 // Admin: staff accounts, departments, catalogues, wards/beds, reports, maintenance
+import { ready } from '../upgrade.js';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { db, tx, auth, bad, need, toPaise, toRupees, audit } from '../core.js';
@@ -16,8 +17,19 @@ r.patch('/departments/:id', admin, async (req, res) => {
 });
 r.post('/departments', admin, async (req, res) => {
   need(req.body, 'code', 'name');
-  res.status(201).json(await db.one(`INSERT INTO departments(code,name,name_te,theme_color,consult_fee) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
-    [req.body.code.toUpperCase(), req.body.name, req.body.name_te || null, req.body.theme_color || '#38BDF8', toPaise(req.body.consult_fee || 500)]));
+  await ready();
+  const b = req.body;
+  const code = String(b.code).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 12);
+  const prefix = String(b.id_prefix || code.slice(0, 2)).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
+  if (code.length < 2) throw bad('The short code needs at least 2 letters');
+  if (prefix.length !== 2) throw bad('The patient-ID prefix must be 2 letters');
+  if (await db.one('SELECT 1 FROM departments WHERE code=$1', [code])) throw bad(`A department with code ${code} already exists`);
+  const clash = await db.one('SELECT name FROM departments WHERE id_prefix=$1', [prefix]);
+  if (clash) throw bad(`Prefix ${prefix} is already used by ${clash.name} — choose another`);
+  const d = await db.one(`INSERT INTO departments(code,name,name_te,theme_color,consult_fee,revisit_free_days,id_prefix) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+    [code, b.name.trim(), b.name_te || null, /^#[0-9a-f]{6}$/i.test(b.theme_color || '') ? b.theme_color : '#0EA5E9', toPaise(b.consult_fee ?? 500), Number(b.revisit_free_days ?? 7), prefix]);
+  audit(req.user.sub, 'add_department', 'department', d.id, { code, prefix });
+  res.status(201).json({ ...d, consult_fee: toRupees(d.consult_fee) });
 });
 
 // Doctors list is readable by all staff (reception needs it)

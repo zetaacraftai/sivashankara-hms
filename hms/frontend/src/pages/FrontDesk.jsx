@@ -153,7 +153,7 @@ export default function FrontDesk() {
     <div>
       <div className="page-head">
         <div><h1>Front desk</h1><p>Find the patient by patient ID, mobile or name — or register them.</p></div>
-        <Seg value={mode} onChange={setMode} options={[['opd', 'OPD registration'], ['er', 'Emergency']]} />
+        <Seg value={mode} onChange={(v) => { setMode(v); setQ(''); setResults([]); setPatient(null); }} options={[['opd', 'OPD registration'], ['er', 'Emergency']]} />
       </div>
       <div className="split">
         <section className="panel sticky-col">

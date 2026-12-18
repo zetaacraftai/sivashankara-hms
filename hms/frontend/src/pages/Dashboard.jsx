@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useOutletContext, Link, useNavigate } from 'react-router-dom';
-import { api, deptCls, tvLinkProps, inr, today, fmtTime } from '../api.js';
+import { api, deptCls, tvLinkProps, inr, today, fmtTime, figureLink } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useLoad, useSocket, useLive, Empty, DeptTag, StageTag, Icon, FilterBar, rowMatches, useArrivals, NewTag } from '../components/ui.jsx';
 import { RxPrintModal } from '../components/RxPrint.jsx';
@@ -33,9 +33,9 @@ function ReceptionToday() {
   return (
     <div className="dash-3">
       <section className="panel">
-        <div className="panel-h"><h3>Payments to collect</h3><span className="num" style={{ color: dueTotal ? 'var(--danger)' : undefined }}>{inr(dueTotal)}</span></div>
+        <div className="panel-h"><h3><Link to="/billing">Payments to collect</Link></h3><span className="num" style={{ color: dueTotal ? 'var(--danger)' : undefined }}>{inr(dueTotal)}</span></div>
         {!due?.length ? <Empty title="Nothing pending" /> : due.slice(0, 8).map((b) => (
-          <div key={b.id} className="lrow">
+          <div key={b.id} className="lrow click-row" onClick={(e) => { if (!e.target.closest('button')) setBill(b.id); }}>
             <div className="grow"><b>{b.full_name}</b><div className="small muted">{b.bill_no} · {b.kind === 'IP' ? 'in-patient' : b.kind === 'PHARMACY' ? 'pharmacy' : b.token_no ? `token ${b.token_no}` : 'OPD'}</div></div>
             <span className="num">{inr(b.due)}</span><button className="btn sm primary" onClick={() => setBill(b.id)}>Collect</button>
           </div>))}
@@ -43,15 +43,16 @@ function ReceptionToday() {
       <section className="panel">
         <div className="panel-h"><h3>Appointments today</h3><Link className="small" to="/appointments">All</Link></div>
         {!pendingAppts.length ? <Empty title="No bookings waiting">Website and portal bookings appear here.</Empty> : pendingAppts.map((a) => (
-          <div key={a.id} className={`lrow edge ${deptCls(a.dept_code)}`}>
+          <div key={a.id} className={`lrow edge click-row ${deptCls(a.dept_code)}`} onClick={(e) => { if (!e.target.closest('button')) nav('/appointments'); }}>
             <div className="grow"><b>{a.name}</b><div className="small muted">{a.dept} · {a.slot || 'any time'}{a.uhid ? '' : ' · new patient'}</div></div>
             <button className="btn sm" onClick={() => checkIn(a)}>Check in</button>
           </div>))}
       </section>
       <section className="panel">
-        <div className="panel-h"><h3>Needs the desk</h3><span className="small muted">{ips?.length ?? 0} in-patients</span></div>
+        <div className="panel-h"><h3><Link to="/opd">Needs the desk</Link></h3><span className="small muted">{ips?.length ?? 0} in-patients</span></div>
         {!attention.length ? <Empty title="All clear" /> : attention.map((r) => (
-          <div key={r.id} className={`lrow ${deptCls(r.dept_code)} ${isNewA(r) ? 'is-new' : ''}`}>
+          <div key={r.id} className={`lrow click-row ${deptCls(r.dept_code)} ${isNewA(r) ? 'is-new' : ''}`}
+            onClick={(e) => { if (!e.target.closest('button')) nav(`/opd?status=${r.stage === 'pharmacy' ? 'pharmacy' : 'waiting'}`); }}>
             <div className="token sm">{r.token_no}</div>
             <div className="grow"><b>{r.full_name}</b>{isNewA(r) && <NewTag />}<div className="small muted">{r.doctor} · since {fmtTime(r.opened_at)}</div></div>
             <StageTag stage={r.stage} />
@@ -75,6 +76,7 @@ const ROLE_LIST = {
 };
 function RoleToday({ user }) {
   const cfg = ROLE_LIST[user.role];
+  const nav = useNavigate();
   const [rows, reload] = useLoad(() => (cfg ? cfg.load(user) : Promise.resolve(null)));
   const [printId, setPrintId] = useState(null);
   useLive(reload, ['queue:update', 'pharmacy:changed', 'worklist:changed']);
@@ -89,7 +91,7 @@ function RoleToday({ user }) {
       case 'doctor': return { key: r.encounter_id, token: r.token_no + (r.is_revisit ? 'R' : ''), name: r.full_name, sub: `${r.uhid} · ${r.gender} ${r.age ?? ''} · since ${fmtTime(r.queued_at)}`, tag: <StageTag stage={r.stage} />, now: ['in_consult', 'in_revisit'].includes(r.stage) };
       case 'pharmacist': return { key: r.id, token: r.kind === 'IP' ? 'IP' : r.token_no, name: r.full_name, sub: `${r.uhid} · ${r.doctor} · ${r.items.map((i) => i.drug).join(', ')}`, tag: <span className={`tag ${r.stage === 'pharmacy' || r.kind === 'IP' ? 'ok' : 'warn'}`}>{r.stage === 'pharmacy' || r.kind === 'IP' ? 'Ready' : 'Coming later'}</span>, print: r.id };
       case 'lab_tech': case 'radiology_tech': return { key: r.id, token: r.kind === 'IP' ? 'IP' : '•', name: r.full_name, sub: `${r.uhid} · ${r.name} · ${fmtTime(r.ordered_at)}`, tag: r.status === 'ordered' ? <span className="tag warn">Awaiting payment</span> : <span className="tag accent">{r.status.replace('_', ' ')}</span> };
-      case 'nurse': return { key: r.id, token: r.bed_no || '—', name: r.full_name, sub: `${r.uhid} · ${r.ward || 'no bed yet'} · ${r.doctor || ''}`, tag: <StageTag stage={r.stage} /> };
+      case 'nurse': return { to: `/ip/${r.id}`, key: r.id, token: r.bed_no || '—', name: r.full_name, sub: `${r.uhid} · ${r.ward || 'no bed yet'} · ${r.doctor || ''}`, tag: <StageTag stage={r.stage} /> };
       default: return { key: r.id, token: '₹', name: r.full_name, sub: `${r.bill_no} · ${r.kind}`, tag: <span className="num">{inr(r.due)}</span> };
     }
   };
@@ -99,7 +101,8 @@ function RoleToday({ user }) {
       {!list.length ? <Empty title="Nothing waiting">New patients appear here the moment they reach you.</Empty> : (
         <div className="role-list">{all.length > 5 && <div className="panel-b" style={{ padding: '8px 16px' }}><FilterBar q={q} onQ={setQ} shown={list.length} total={all.length} /></div>}
           {list.map((r) => ({ ...row(r), fresh: isNew(r) })).map((x) => (
-          <div key={x.key} className={`qrow ${x.now ? 'is-now' : ''} ${x.fresh && !x.now ? 'is-new' : ''}`}>
+          <div key={x.key} role="link" tabIndex={0} className={`qrow click-row ${x.now ? 'is-now' : ''} ${x.fresh && !x.now ? 'is-new' : ''}`}
+            onClick={(e) => { if (!e.target.closest('button')) nav(x.to || cfg.link[0]); }} onKeyDown={(e) => e.key === 'Enter' && nav(x.to || cfg.link[0])}>
             <div className="token sm">{x.token}</div>
             <div className="grow"><b>{x.name}</b>{x.fresh && <NewTag />}<div className="small muted">{x.sub}</div></div>
             {x.tag}
@@ -141,14 +144,13 @@ export default function Dashboard() {
       <RoleToday user={user} />
 
       {counts && user.role !== 'doctor' && (
-        <div className="figures">
-          <div><b>{counts.op_today}</b><span>OPD visits today</span></div>
-          <div className="hl"><b>{counts.waiting}</b><span>Waiting for doctor</span></div>
-          <div><b>{counts.investigations}</b><span>At lab / imaging</span></div>
-          <div><b>{counts.revisit}</b><span>Back for revisit</span></div>
-          <div><b>{counts.pharmacy}</b><span>At pharmacy</span></div>
-          <div><b>{counts.ip_current}</b><span>In-patients now</span></div>
-          <div><b>{counts.beds.free}</b><span>Beds free of {counts.beds.total}</span></div>
+        <div className="figures">{[
+          ['opd', counts.op_today, 'OPD visits today'], ['waiting', counts.waiting, 'Waiting for doctor', 'hl'], ['tests', counts.investigations, 'At lab / imaging'],
+          ['revisit', counts.revisit, 'Back for revisit'], ['pharmacy', counts.pharmacy, 'At pharmacy'], ['admitted', counts.ip_current, 'In-patients now'],
+          ['beds', counts.beds.free, `Beds free of ${counts.beds.total}`],
+        ].map(([k, n, l, cls]) => { const to = figureLink(k, user.role); return to
+          ? <Link key={k} to={to} className={`fig-link ${cls || ''}`}><b>{n}</b><span>{l}</span></Link>
+          : <div key={k} className={cls || ''}><b>{n}</b><span>{l}</span></div>; })}
         </div>
       )}
 
@@ -157,13 +159,13 @@ export default function Dashboard() {
 
       {user.role !== 'doctor' && <div className="split-even">
         <section className="panel">
-          <div className="panel-h"><h3>Departments today</h3>
+          <div className="panel-h"><h3><Link to="/opd">Departments today</Link></h3>
             <div className="row wrap"><span className="tag warn">{counts?.pending_investigations ?? 0} tests pending</span><span className="tag accent">{counts?.pending_prescriptions ?? 0} to dispense</span></div></div>
           <div className="dept-cards">{counts?.byDept.map((d) => (
-            <div key={d.id} className={`dept-card ${deptCls(d.code)}`}>
+            <Link key={d.id} to={`/opd?dept=${d.id}`} className={`dept-card ${deptCls(d.code)}`}>
               <b>{d.name}</b>
               <div className="dc-figs"><div><span className="num">{d.op_today}</span>OPD</div><div><span className="num">{d.waiting}</span>waiting</div><div><span className="num">{d.ip_current}</span>admitted</div></div>
-            </div>))}</div>
+            </Link>))}</div>
           <div className="panel-b small muted">{counts?.admitted_today ?? 0} admitted · {counts?.discharged_today ?? 0} discharged today</div>
         </section>
 

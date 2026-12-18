@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, fmtDate } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useLoad, useAction, useConfirm, useLive, FilterBar, rowMatches, Select, Modal, Field, SearchBox, Empty, Icon } from '../components/ui.jsx';
@@ -55,7 +55,10 @@ export default function Beds() {
   const [book, setBook] = useState(null);
   useLive(reload, ['beds:changed']);
   const canBook = ['receptionist', 'admin'].includes(user.role);
-  const [q, setQ] = useState(''), [st, setSt] = useState('');
+  const [sp] = useSearchParams();
+  const [q, setQ] = useState(''), [st, setStRaw] = useState(sp.get('status') || '');
+  useEffect(() => { setStRaw(sp.get('status') || ''); setQ(''); }, [sp]);
+  const setSt = (v) => { setStRaw(v); setQ(''); };
   const isBooked = (b) => !!b.reserved_patient_id;
   const status = (b) => (isBooked(b) ? 'booked' : b.status);
   const shown = (beds || []).filter((b) => (!st || status(b) === st) && rowMatches(b, q));

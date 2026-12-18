@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api, inr, fmtDT, ROLE_LABEL } from '../api.js';
-import { useLoad, useAction, Seg, Field, Modal, Empty, Icon, DeptTag, Select, FilterBar, rowMatches } from '../components/ui.jsx';
+import { useLoad, useAction, Seg, Tabs, Field, Modal, Empty, Icon, DeptTag, Select, FilterBar, rowMatches } from '../components/ui.jsx';
 
 function StaffForm({ s, depts, onClose, onSaved }) {
   const [f, setF] = useState(s || { role: 'doctor' });
@@ -47,7 +47,7 @@ function DataTables() {
     <div className="split" style={{ gridTemplateColumns: 'minmax(220px, 260px) 1fr' }}>
       <section className="panel sticky-col" style={{ maxHeight: '80vh', overflow: 'auto' }}>
         {tables?.map((t) => (
-          <button key={t.name} onClick={() => { setSel(t.name); setPage(0); }} className="panel-b spread"
+          <button key={t.name} onClick={() => { setSel(t.name); setPage(0); setQ(''); setQq(''); }} className="panel-b spread"
             style={{ width: '100%', border: 0, borderTop: '1px solid var(--line-2)', background: sel === t.name ? 'var(--accent-tint)' : '#fff', cursor: 'pointer', padding: '9px 14px' }}>
             <span className="small" style={{ fontWeight: 600 }}>{t.name}</span><span className="num small muted">{t.rows}</span></button>))}
       </section>
@@ -105,7 +105,7 @@ export default function Admin() {
     <div>
       <div className="page-head">
         <div><h1>Admin & reports</h1><p>Staff accounts, department settings, revenue and data housekeeping</p></div>
-        <Seg value={tab} onChange={setTab} options={[['reports', 'Reports'], ['data', 'Data tables'], ['staff', 'Staff'], ['depts', 'Departments'], ['storage', 'Storage'], ['audit', 'Audit log']]} />
+        <Tabs value={tab} onChange={(v) => { setTab(v); setSq(''); setAq(''); }} options={[['reports', 'Reports'], ['data', 'Data tables'], ['staff', 'Staff'], ['depts', 'Departments'], ['storage', 'Storage'], ['audit', 'Audit log']]} />
       </div>
 
       {tab === 'reports' && rep && <div className="stack-l">

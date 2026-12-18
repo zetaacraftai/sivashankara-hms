@@ -6,7 +6,7 @@ export const T = {
     admitted: 'అడ్మిట్ అయ్యారు', ward: 'వార్డ్', bed: 'బెడ్', reports: 'రిపోర్టులు', medicines: 'మందులు', bills: 'బిల్లులు', due: 'బాకీ',
     appointments: 'అపాయింట్‌మెంట్లు', book: 'అపాయింట్‌మెంట్ బుక్ చేయండి', dept: 'విభాగం', date: 'తేదీ', reason: 'కారణం', submit: 'బుక్ చేయండి',
     ready: 'సిద్ధం', pending: 'పెండింగ్', noVisit: 'ఈరోజు ఎలాంటి సందర్శన లేదు', logout: 'లాగౌట్', followUp: 'తదుపరి సందర్శన', booked: 'అపాయింట్‌మెంట్ బుక్ అయింది',
-    stops: ['రిసెప్షన్', 'డాక్టర్', 'పరీక్షలు', 'మళ్ళీ డాక్టర్', 'ఫార్మసీ', 'ఇంటికి'], live: 'ప్రత్యక్షం',
+    stops: ['రిసెప్షన్', 'డాక్టర్', 'పరీక్షలు', 'మళ్ళీ డాక్టర్', 'ఫార్మసీ', 'బయటకు'], live: 'ప్రత్యక్షం',
   },
   en: {
     title: 'Patient portal', phone: 'Your mobile number', sendOtp: 'Send OTP on WhatsApp', otp: 'Enter OTP', verify: 'Sign in',
@@ -14,6 +14,6 @@ export const T = {
     admitted: 'Admitted', ward: 'Ward', bed: 'Bed', reports: 'Reports', medicines: 'Medicines', bills: 'Bills', due: 'Due',
     appointments: 'Appointments', book: 'Book an appointment', dept: 'Department', date: 'Date', reason: 'Reason', submit: 'Book',
     ready: 'Ready', pending: 'Pending', noVisit: 'No visit today', logout: 'Sign out', followUp: 'Next visit', booked: 'Appointment booked',
-    stops: ['Reception', 'Doctor', 'Tests', 'Revisit', 'Pharmacy', 'Home'], live: 'Live',
+    stops: ['Reception', 'Doctor', 'Tests', 'Revisit', 'Pharmacy', 'Out'], live: 'Live',
   },
 };

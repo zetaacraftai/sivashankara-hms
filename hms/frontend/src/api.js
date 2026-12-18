@@ -73,3 +73,21 @@ export async function openFile(key) {
   if (!res.ok) return window.dispatchEvent(new CustomEvent('hms:notice', { detail: { title: 'Report file not found', body: 'The file may not have been uploaded yet. Ask the lab to attach it again.' } }));
   window.open(URL.createObjectURL(await res.blob()), '_blank');
 }
+
+/** Where a number on the top bar or the Overview leads, for this person's role (null = no screen for it) */
+export function figureLink(kind, role) {
+  const opd = ['receptionist', 'doctor', 'nurse', 'admin'].includes(role);
+  const ip = ['receptionist', 'doctor', 'nurse', 'admin'].includes(role);
+  const map = {
+    opd: opd && '/opd',
+    waiting: role === 'doctor' ? '/queue' : opd && '/opd?status=waiting',
+    revisit: role === 'doctor' ? '/queue' : opd && '/opd?status=waiting',
+    doctor: opd && '/opd?status=doctor',
+    tests: ['lab_tech', 'radiology_tech'].includes(role) ? '/worklist' : opd && '/opd?status=tests',
+    pharmacy: role === 'pharmacist' ? '/pharmacy' : opd && '/opd?status=pharmacy',
+    admitted: ip && '/ip',
+    beds: ['receptionist', 'nurse', 'doctor', 'admin'].includes(role) && '/beds?status=free',
+    emergency: ip && '/ip?filter=emergency',
+  };
+  return map[kind] || null;
+}

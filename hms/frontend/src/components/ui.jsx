@@ -136,7 +136,7 @@ export function Seg({ value, onChange, options }) {
 }
 
 // ---------- Journey rail: the doctor's flow on every visit ----------
-const OP_STOPS = ['Reception', 'Consultation', 'Tests', 'Revisit', 'Pharmacy', 'Home'];
+const OP_STOPS = ['Reception', 'Consultation', 'Tests', 'Revisit', 'Pharmacy', 'Out'];
 const OP_AT = { registered: 0, waiting: 1, in_consult: 1, investigations: 2, revisit_waiting: 3, in_revisit: 3, pharmacy: 4, closed: 5, cancelled: 0 };
 const IP_STOPS = ['Admitted', 'Procedure reg.', 'Pre-op tests', 'Procedure', 'Post-op', 'Discharge'];
 const IP_AT = { admitted: 0, procedure_planned: 1, pre_op: 2, in_procedure: 3, post_op: 4, discharge_initiated: 5, discharged: 5, referred: 5 };

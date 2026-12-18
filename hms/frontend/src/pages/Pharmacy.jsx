@@ -54,7 +54,7 @@ export default function Pharmacy() {
       <div className="page-head">
         <div><h1>Pharmacy</h1><p>Every saved prescription appears here the moment the doctor saves it</p></div>
       </div>
-      <Tabs value={tab} onChange={setTab} options={[['now', 'Ready to dispense', now.length], ['later', 'Coming later', later.length], ['stock', 'Stock alerts', (alerts?.low.length || 0) + (alerts?.expiring.length || 0)]]} />
+      <Tabs value={tab} onChange={(v) => { setTab(v); setQ(''); }} options={[['now', 'Ready to dispense', now.length], ['later', 'Coming later', later.length], ['stock', 'Stock alerts', (alerts?.low.length || 0) + (alerts?.expiring.length || 0)]]} />
       {tab !== 'stock' && <div style={{ marginTop: 12 }}><FilterBar q={q} onQ={setQ} placeholder="Filter: patient, ID, doctor, medicine…" shown={list.length} total={base.length} /></div>}
       {tab !== 'stock' ? (
         <div className="panel table-wrap">{!list.length ? <Empty title={tab === 'now' ? 'Nothing to dispense right now' : 'No prescriptions waiting'}>{tab === 'now' ? 'Patients sent to the pharmacy appear here instantly.' : 'Prescriptions for patients still with the doctor or at tests are listed here.'}</Empty> : (

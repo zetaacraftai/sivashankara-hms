@@ -103,7 +103,7 @@ export default function Worklist() {
       <div className="page-head">
         <div><h1>{cat === 'lab' ? 'Laboratory' : 'Imaging'} worklist</h1><p>Tests appear as soon as the doctor orders them. OPD tests can start once the bill is paid.</p></div>
         <button className="btn" onClick={() => setAddT(true)}><Icon name="plus" />Add a test to the list</button>
-        <Tabs value={cat} onChange={setCat} options={[['lab', 'Lab'], [IMG, 'All imaging'], ['usg', 'USG'], ['xray', 'X-ray'], ['ct', 'CT'], ['mri', 'MRI']]} />
+        <Tabs value={cat} onChange={(v) => { setCat(v); setQ(''); setPicked([]); }} options={[['lab', 'Lab'], [IMG, 'All imaging'], ['usg', 'USG'], ['xray', 'X-ray'], ['ct', 'CT'], ['mri', 'MRI']]} />
       </div>
       <FilterBar q={q} onQ={setQ} placeholder="Filter: patient, ID, test, doctor…" shown={list.length} total={rows?.length || 0} />
       {pickedRows.length > 0 && <div className="bulk-bar"><b>{pickedRows.length} selected</b>

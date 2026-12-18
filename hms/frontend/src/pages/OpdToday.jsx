@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Fragment, useState, useEffect } from 'react';
 import { api, inr, fmtTime, deptCls } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { RxPrintModal } from '../components/RxPrint.jsx';
@@ -16,8 +17,12 @@ const GROUPS = {
 
 export default function OpdToday() {
   const { user } = useAuth();
-  const [group, setGroup] = useState('all');
-  const [dept, setDept] = useState(user.role === 'doctor' || user.role === 'nurse' ? String(user.dept_id || '') : '');
+  const [sp] = useSearchParams();
+  const [group, setGroupRaw] = useState(sp.get('status') || 'all');
+  const [dept, setDeptRaw] = useState(sp.get('dept') || (user.role === 'doctor' || user.role === 'nurse' ? String(user.dept_id || '') : ''));
+  useEffect(() => { if (sp.get('status')) setGroupRaw(sp.get('status')); if (sp.get('dept')) setDeptRaw(sp.get('dept')); setQ(''); }, [sp]); // eslint-disable-line
+  const setGroup = (v) => { setGroupRaw(v); setQ(''); };
+  const setDept = (v) => { setDeptRaw(v); setQ(''); };
   const [all, reload] = useLoad(() => api.get('/opd/today'));
   const rows = (all || []).filter((r) => !dept || String(r.dept_id) === String(dept));
   const confirm = useConfirm();

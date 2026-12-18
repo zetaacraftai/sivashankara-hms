@@ -1,6 +1,6 @@
 // IP workspace: Admission → Procedure reg. → Pre-op INV → Procedure → Post-op → IP notes → Pharmacy → Discharge / Refer
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, inr, fmtDT, fmtDate, ageOf, deptCls, STAGE_LABEL } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useLoad, useSocket, useAction, useConfirm, Journey, Empty, Field, Seg, Tabs, DeptTabs, StageTag, DeptTag, SearchBox, Select, Icon, useLive, useArrivals } from '../components/ui.jsx';
@@ -165,7 +165,7 @@ function Discharge({ enc, reload, role }) {
         : role === 'doctor' && (
           <div className="panel panel-b stack">
             <h3>Discharge</h3>
-            <Seg value={d.type} onChange={(v) => setD({ ...d, type: v })} options={[['home', 'To home'], ['referred', 'Refer to higher centre'], ['lama', 'LAMA'], ['death', 'Death']]} />
+            <Seg value={d.type} onChange={(v) => setD({ ...d, type: v })} options={[['home', 'Out (to home)'], ['referred', 'Refer to higher centre'], ['lama', 'LAMA'], ['death', 'Death']]} />
             {d.type === 'referred' && <Field label="Referred to (hospital & reason)"><input className="input" value={d.referred_to || ''} onChange={(e) => setD({ ...d, referred_to: e.target.value })} /></Field>}
             <Field label="Final diagnosis"><input className="input" value={d.final_diagnosis || ''} onChange={(e) => setD({ ...d, final_diagnosis: e.target.value })} /></Field>
             <Field label="Discharge summary & advice"><textarea className="input" rows="5" value={d.summary || ''} onChange={(e) => setD({ ...d, summary: e.target.value })} /></Field>
@@ -182,7 +182,10 @@ export default function Inpatients() {
   const nav = useNavigate();
   const [mine, setMine] = useState(user.role === 'doctor');
   const [q, setQ] = useState('');
-  const [dept, setDept] = useState('');
+  const [sp] = useSearchParams();
+  const emergencyOnly = sp.get('filter') === 'emergency';
+  const [dept, setDeptRaw] = useState('');
+  const setDept = (v) => { setDeptRaw(v); setQ(''); };
   const [depts] = useLoad(() => api.get('/admin/departments'));
   const [list, reloadList] = useLoad(() => api.get(`/encounters?kind=IP&active=1${mine ? `&doctor_id=${user.id}` : user.role === 'nurse' && user.dept_id ? `&dept_id=${user.dept_id}` : ''}`), [mine]);
   const [enc, setEnc] = useState(null);
@@ -191,7 +194,7 @@ export default function Inpatients() {
   useEffect(() => { setEnc(null); load(); }, [id]); // eslint-disable-line
   useLive(() => { reloadList(); load(); }, ['beds:changed', 'encounter:note', 'ot:changed']);
   const reload = () => { load(); reloadList(); };
-  const rows = (list || []).filter((r) => (!dept || String(r.dept_id) === dept) && (!q || (r.full_name + r.uhid + (r.bed_no || '')).toLowerCase().includes(q.toLowerCase())));
+  const rows = (list || []).filter((r) => (!emergencyOnly || r.is_emergency) && (!dept || String(r.dept_id) === dept) && (!q || (r.full_name + r.uhid + (r.bed_no || '')).toLowerCase().includes(q.toLowerCase())));
   const isNew = useArrivals(list, (r) => `${r.id}:${r.stage}`);
   const byDept = (list || []).reduce((m, r) => ({ ...m, [r.dept_id]: (m[r.dept_id] || 0) + 1 }), {});
 
@@ -201,6 +204,7 @@ export default function Inpatients() {
         <div><h1>In-patients</h1><p>{list?.length ?? 0} currently admitted{user.role === 'doctor' ? ' under your care' : ''}</p></div>
 
       </div>
+      {emergencyOnly && <div className="hint-box" style={{ marginBottom: 10 }}>Showing emergency admissions only · <Link to="/ip">show all in-patients</Link></div>}
       {user.role !== 'doctor' && <div className="tab-stack"><DeptTabs depts={depts} value={dept} onChange={setDept} counts={byDept} /></div>}
       <div className="split">
         <section className="panel sticky-col">

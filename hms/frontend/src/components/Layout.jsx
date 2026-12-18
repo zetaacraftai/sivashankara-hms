@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { api, ROLE_LABEL, tvLinkProps } from '../api.js';
+import { api, ROLE_LABEL, tvLinkProps, figureLink } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { Icon, Cross, useSocket } from './ui.jsx';
 import AlarmCenter from './AlarmCenter.jsx';
@@ -75,14 +75,13 @@ export default function Layout() {
           <button className="btn ghost sm menu-btn" onClick={() => setOpen(!open)} aria-label="Menu"><Icon name="menu" /></button>
           <div className="census" aria-live="polite">
             <div className="live">Live</div>
-            {counts && <>
-              <div><b>{counts.op_today}</b>OPD today</div>
-              <div><b>{counts.waiting + counts.revisit}</b>waiting</div>
-              <div><b>{counts.in_consult}</b>with doctor</div>
-              <div><b>{counts.investigations}</b>at tests</div>
-              <div><b>{counts.ip_current}</b>admitted</div>
-              <div><b>{counts.beds.free}</b>beds free of {counts.beds.total}</div>
-              <div><b>{counts.emergency_today}</b>emergency</div>
+            {counts && <>{[
+              ['opd', counts.op_today, 'OPD today'], ['waiting', counts.waiting + counts.revisit, 'waiting'], ['doctor', counts.in_consult, 'with doctor'],
+              ['tests', counts.investigations, 'at tests'], ['admitted', counts.ip_current, 'admitted'], ['beds', counts.beds.free, `beds free of ${counts.beds.total}`],
+              ['emergency', counts.emergency_today, 'emergency'],
+            ].map(([k, n, l]) => { const to = figureLink(k, user.role); return to
+              ? <Link key={k} to={to} className="census-link" title={`Open: ${l}`}><b>{n}</b>{l}</Link>
+              : <div key={k}><b>{n}</b>{l}</div>; })}
             </>}
           </div>
         </header>

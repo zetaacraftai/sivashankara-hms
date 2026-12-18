@@ -217,11 +217,11 @@ export default function DoctorQueue() {
                 </div>
 
                 <div className="finish-bar">
-                  <span className="small muted grow"><b className="next-hint">Next: {next === 'tests' ? 'send for tests' : next === 'pharmacy' ? 'send to pharmacy' : 'finish the visit'}</b>{savedOpen.length ? ' · prescription is waiting at the pharmacy' : ''}
+                  <span className="small muted grow"><b className="next-hint">Next: {next === 'tests' ? 'send for tests' : next === 'pharmacy' ? 'send to pharmacy' : 'finish the visit (out)'}</b>{savedOpen.length ? ' · prescription is waiting at the pharmacy' : ''}
                     <label className="check auto-next"><input type="checkbox" checked={autoNext} onChange={(e) => toggleAuto(e.target.checked)} />Call the next patient when I finish</label></span>
                   <button className={`btn ${next === 'tests' ? 'primary go' : ''}`} disabled={busy || !tests.length} onClick={() => finish('investigations')}><Icon name="flask" />Send for tests{tests.length ? ` (${tests.length})` : ''}</button>
                   <button className={`btn ${next === 'pharmacy' ? 'primary go' : ''}`} disabled={busy || (!rxReady && !savedOpen.length) || tests.length > 0} onClick={() => finish('pharmacy')}><Icon name="pill" />Send to pharmacy</button>
-                  <button className={`btn ${next === 'home' ? 'primary go' : ''}`} disabled={busy || tests.length > 0} onClick={() => finish('close')}><Icon name="check" />Done — home</button>
+                  <button className={`btn ${next === 'home' ? 'primary go' : ''}`} disabled={busy || tests.length > 0} onClick={() => finish('close')}><Icon name="check" />Done — out</button>
                   <button className="btn" disabled={busy} onClick={() => setAdmit(true)}><Icon name="bed" />Admit</button>
                 </div>
               </>}

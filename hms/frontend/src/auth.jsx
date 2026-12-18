@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api, session, closeSocket } from './api.js';
+import { api, session, closeSocket, DEMO } from './api.js';
 
 const AuthCtx = createContext(null);
 export function AuthProvider({ children }) {
@@ -14,7 +14,12 @@ export function AuthProvider({ children }) {
     const ns = { token: r.token, user: r.user };
     session.set(ns); closeSocket(); setS(ns);
   };
-  const logout = () => { session.clear(); closeSocket(); setS(null); };
+  // Signing out starts the app afresh: every search box, filter, open patient and alarm is cleared.
+  // (The in-browser demo keeps its database in the page, so there it only returns to the start screen.)
+  const logout = () => {
+    session.clear(); closeSocket(); setS(null);
+    if (DEMO) window.location.hash = '#/'; else window.location.replace('/');
+  };
   return <AuthCtx.Provider value={{ user: s?.user, token: s?.token, login, logout }}>{children}</AuthCtx.Provider>;
 }
 export const useAuth = () => useContext(AuthCtx);

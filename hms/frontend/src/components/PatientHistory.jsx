@@ -35,7 +35,7 @@ export default function PatientHistory({ data, compact }) {
           </div>
         </div>
       )}
-      <Tabs value={tab} onChange={setTab} options={[['visits', 'Visits', data.encounters.length], ['rx', 'Prescriptions', data.prescriptions.length], ['reports', 'Reports', data.investigations.length],
+      <Tabs value={tab} onChange={(v) => { setTab(v); setQ(''); }} options={[['visits', 'Visits', data.encounters.length], ['rx', 'Prescriptions', data.prescriptions.length], ['reports', 'Reports', data.investigations.length],
         ['proc', 'Procedures', data.procedures.length], ...(data.couples.length ? [['ivf', 'IVF']] : []), ['bills', 'Bills', data.bills.length]]} />
       {tab !== 'ivf' && <FilterBar q={q} onQ={setQ} placeholder="Filter: diagnosis, medicine, test, doctor, date…" />}
 

@@ -9,6 +9,8 @@ hms/frontend/                  HMS app (React). dist/ is already built — no bu
 docs/                          TABLES.md (every table and column), DATABASE.md (design), WHATSAPP_TEMPLATES.md
 ```
 
+> Full implementation guide: [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md)
+
 ## Three ways to check it
 
 ### 1. No install — open the demo file

@@ -98,7 +98,7 @@ app.use((err, _req, res, _next) => {
 
 const server = http.createServer(app);
 initRealtime(server);
-server.listen(config.port, () => {
+server.listen(config.port, '0.0.0.0', () => {   // Render routes traffic to 0.0.0.0:PORT (IPv4 only)
   console.log(`${config.hospitalName} HMS API on :${config.port}`);
   if (process.env.DISABLE_SCHEDULER !== '1') startScheduler();
   // Sample data: keep "today" current (moves every date forward once per new day; no-op for real data)

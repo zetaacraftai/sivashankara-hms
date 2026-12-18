@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { useOutletContext, Link, useNavigate } from 'react-router-dom';
+import { useOutletContext, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, deptCls, tvLinkProps, inr, today, fmtTime, figureLink } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useLoad, useSocket, useLive, Empty, DeptTag, StageTag, Icon, FilterBar, rowMatches, useArrivals, NewTag } from '../components/ui.jsx';
 import { RxPrintModal } from '../components/RxPrint.jsx';
 import BillModal from '../components/BillModal.jsx';
+import { DateRange, PeriodSummary, PeriodVisits, presetRange } from '../components/Period.jsx';
 import { StorageBar } from './Admin.jsx';
 
 // Admin only: shown when the database passes 75 % of its plan limit
@@ -116,6 +117,12 @@ function RoleToday({ user }) {
 export default function Dashboard() {
   const { counts } = useOutletContext();
   const { user } = useAuth();
+  // date filter: kept in the address (?from=&to=) so a filtered view can be reloaded or shared
+  const [sp, setSp] = useSearchParams();
+  const [dFrom, dTo] = presetRange('today');
+  const from = sp.get('from') || dFrom, to = sp.get('to') || dTo;
+  const setRange = (f, t) => setSp(f === dFrom && t === dTo ? {} : { from: f, to: t }, { replace: true });
+  const live = to >= today();                       // live panels only when the range reaches today
   const [queue, reloadQ] = useLoad(() => api.get('/queue'));
   useLive(reloadQ);
 
@@ -129,7 +136,7 @@ export default function Dashboard() {
       <div className="page-head">
         <div>
           <h1>Good {hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, {user.full_name.replace(/\s*\(.*\)/, '').split(' ').slice(0, 2).join(' ')}</h1>
-          <p>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}. Figures update live as patients move.</p>
+          <p>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}. Choose dates below; every figure updates live as patients move.</p>
         </div>
         <div className="row wrap">
           {user.role === 'receptionist' && <><Link className="btn primary" to="/desk">Register a patient</Link><Link className="btn" to="/desk?mode=er">Emergency admission</Link></>}
@@ -141,23 +148,33 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <RoleToday user={user} />
+      <div className="period-bar">
+        <DateRange from={from} to={to} onChange={setRange} />
+        <span className="small muted">{live ? 'Live lists below show right now; totals follow the dates.' : 'Showing a past period: totals and the visits list follow the dates.'}</span>
+      </div>
 
-      {counts && user.role !== 'doctor' && (
-        <div className="figures">{[
-          ['opd', counts.op_today, 'OPD visits today'], ['waiting', counts.waiting, 'Waiting for doctor', 'hl'], ['tests', counts.investigations, 'At lab / imaging'],
-          ['revisit', counts.revisit, 'Back for revisit'], ['pharmacy', counts.pharmacy, 'At pharmacy'], ['admitted', counts.ip_current, 'In-patients now'],
-          ['beds', counts.beds.free, `Beds free of ${counts.beds.total}`],
-        ].map(([k, n, l, cls]) => { const to = figureLink(k, user.role); return to
-          ? <Link key={k} to={to} className={`fig-link ${cls || ''}`}><b>{n}</b><span>{l}</span></Link>
-          : <div key={k} className={cls || ''}><b>{n}</b><span>{l}</span></div>; })}
-        </div>
-      )}
+      <PeriodSummary user={user} from={from} to={to} />
 
+      {live && <>
+        <h2 className="section-h">Right now <span className="live-pill">Live</span></h2>
+        <RoleToday user={user} />
+
+        {counts && user.role !== 'doctor' && (
+          <div className="figures">{[
+            ['opd', counts.op_today, 'OPD visits today'], ['waiting', counts.waiting, 'Waiting for doctor', 'hl'], ['tests', counts.investigations, 'At lab / imaging'],
+            ['revisit', counts.revisit, 'Back for revisit'], ['pharmacy', counts.pharmacy, 'At pharmacy'], ['admitted', counts.ip_current, 'In-patients now'],
+            ['beds', counts.beds.free, `Beds free of ${counts.beds.total}`],
+          ].map(([k, n, l, cls]) => { const to = figureLink(k, user.role); return to
+            ? <Link key={k} to={to} className={`fig-link ${cls || ''}`}><b>{n}</b><span>{l}</span></Link>
+            : <div key={k} className={cls || ''}><b>{n}</b><span>{l}</span></div>; })}
+          </div>
+        )}
+
+      </>}
       {user.role === 'admin' && <StorageAlert />}
-      {['receptionist', 'admin'].includes(user.role) && <ReceptionToday />}
+      {live && ['receptionist', 'admin'].includes(user.role) && <ReceptionToday />}
 
-      {user.role !== 'doctor' && <div className="split-even">
+      {live && user.role !== 'doctor' && <div className="split-even">
         <section className="panel">
           <div className="panel-h"><h3><Link to="/opd">Departments today</Link></h3>
             <div className="row wrap"><span className="tag warn">{counts?.pending_investigations ?? 0} tests pending</span><span className="tag accent">{counts?.pending_prescriptions ?? 0} to dispense</span></div></div>
@@ -189,6 +206,7 @@ export default function Dashboard() {
         </section>}
       </div>}
 
+      {!['lab_tech', 'radiology_tech', 'pharmacist'].includes(user.role) && <PeriodVisits from={from} to={to} />}
     </div>
   );
 }

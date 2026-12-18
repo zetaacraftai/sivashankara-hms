@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api, inr, fmtDT, ROLE_LABEL } from '../api.js';
 import { useLoad, useAction, Seg, Tabs, Field, Modal, Empty, Icon, DeptTag, Select, FilterBar, rowMatches } from '../components/ui.jsx';
+import { DateRange, presetRange, rangeLabel } from '../components/Period.jsx';
 
 function StaffForm({ s, depts, onClose, onSaved }) {
   const [f, setF] = useState(s || { role: 'doctor' });
@@ -84,7 +85,8 @@ export default function Admin() {
   const [tab, setTab] = useState('reports');
   const [staff, reloadS] = useLoad(() => api.get('/admin/staff'));
   const [depts, reloadD] = useLoad(() => api.get('/admin/departments'));
-  const [rep] = useLoad(() => api.get('/admin/reports/daily'), [tab]);
+  const [[rFrom, rTo], setRRange] = useState(() => presetRange('30d'));
+  const [rep] = useLoad(() => api.get(`/admin/reports/daily?from=${rFrom}&to=${rTo}`), [tab, rFrom, rTo]);
   const [store, reloadStore] = useLoad(() => (tab === 'storage' ? api.get('/admin/maintenance/storage') : Promise.resolve(null)), [tab]);
   const [audit] = useLoad(() => (tab === 'audit' ? api.get('/admin/audit') : Promise.resolve(null)), [tab]);
   const [edit, setEdit] = useState(null);
@@ -109,13 +111,14 @@ export default function Admin() {
       </div>
 
       {tab === 'reports' && rep && <div className="stack-l">
+        <div className="period-bar"><DateRange from={rFrom} to={rTo} onChange={(f, t) => setRRange([f, t])} /></div>
         <div className="figures">
-          <div><b>{inr(totalRev)}</b><span>Collected, last 30 days</span></div>
+          <div><b>{inr(totalRev)}</b><span>Collected, {rangeLabel(rFrom, rTo)}</span></div>
           <div><b>{dayRows.reduce((s, [, d]) => s + d.op, 0)}</b><span>OPD visits</span></div>
           <div><b>{dayRows.reduce((s, [, d]) => s + d.ip, 0)}</b><span>Admissions</span></div>
           <div><b>{rep.ip.avg_los_days ?? '—'}</b><span>Avg. stay (days)</span></div>
         </div>
-        <div className="panel table-wrap">{!dayRows.length ? <Empty title="No activity yet" /> : <table className="table">
+        <div className="panel table-wrap scroll-y">{!dayRows.length ? <Empty title="No activity in this period" /> : <table className="table">
           <thead><tr><th>Day</th><th>OPD</th><th>Admissions</th><th>Emergency</th><th style={{ width: '40%' }}>Collected</th></tr></thead>
           <tbody>{dayRows.map(([d, v]) => <tr key={d}><td>{d}</td><td className="num">{v.op}</td><td className="num">{v.ip}</td><td className="num">{v.er}</td>
             <td><div className="row"><div style={{ height: 8, borderRadius: 4, background: 'var(--sky)', width: `${(v.rev / maxRev) * 70}%`, minWidth: 2 }} /><span className="num small">{inr(v.rev)}</span></div></td></tr>)}</tbody></table>}</div>

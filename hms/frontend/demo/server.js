@@ -15,6 +15,7 @@ import ipR from '../../backend/src/routes/ip.js';
 import ivfR from '../../backend/src/routes/ivf.js';
 import remindersR from '../../backend/src/routes/reminders.js';
 import adminR from '../../backend/src/routes/admin.js';
+import dashboardR from '../../backend/src/routes/dashboard.js';
 import portalR from '../../backend/src/routes/portal.js';
 
 const app = Router();
@@ -26,6 +27,7 @@ app.use('/api/bills', billingR);
 app.use('/api/ivf', ivfR);
 app.use('/api/reminders', remindersR);
 app.use('/api/admin', adminR);
+app.use('/api/dashboard', dashboardR);
 app.use('/api/me', portalR);
 app.use('/api', opdR);
 app.use('/api', clinicalR);

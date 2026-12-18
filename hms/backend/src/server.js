@@ -20,6 +20,7 @@ import ipR from './routes/ip.js';
 import ivfR from './routes/ivf.js';
 import remindersR from './routes/reminders.js';
 import adminR from './routes/admin.js';
+import dashboardR from './routes/dashboard.js';
 import portalR from './routes/portal.js';
 
 const app = express();
@@ -68,6 +69,7 @@ app.use('/api/bills', billingR);
 app.use('/api/ivf', ivfR);
 app.use('/api/reminders', remindersR);
 app.use('/api/admin', adminR);
+app.use('/api/dashboard', dashboardR);
 app.use('/api/me', portalR);
 app.use('/api', opdR);
 app.use('/api', clinicalR);

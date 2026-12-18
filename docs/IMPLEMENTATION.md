@@ -110,6 +110,14 @@ Older databases that still hold `SSH26-000001` style IDs are converted automatic
 
 When the Register button is pressed with something missing, the form now lists the missing fields in red instead of leaving a silent grey button. This was the cause of the report that registration was not working.
 
+### Existing or new patient at the front desk
+
+The front desk opens with two choices. **Existing patient** puts the cursor in the search box (patient ID such as `OR0000023`, mobile or name) and today’s tokens are listed underneath. **New patient** opens the registration form.
+
+- As soon as a department is chosen, the form footer shows the exact ID the patient will get, for example **Patient ID will be OR0000033** (`GET /api/patients/next-id?dept_id=`). Nothing is reserved until Register is pressed, so two desks may see the same preview; the saved ID is always unique.
+- After registering, a dialog shows **Registered — patient ID OR0000033** (and the partner’s ID for an IVF couple), and the selected patient card shows the ID in a dark badge.
+- Only reception and nursing can register patients. Doctors have no registration button and the server refuses a doctor’s registration request; on the IVF screen, **Link couple** is hidden for doctors.
+
 ## Live updates, call alarm and notifications
 
 Every screen stays current without a reload: any successful change on the server tells every open staff screen to refresh within about a second, and each screen also refreshes itself every 20 seconds in case the connection drops.
@@ -195,6 +203,24 @@ The filter logic is `rowMatches` and the bar is `FilterBar`, both in `hms/fronte
 - **Write prescription**, **Ring again** and **Not present — requeue** on the card.
 - Tabs: Consultation, Prescriptions (with Print and Repeat), Visit history.
 - The finish bar highlights the next step: **Send for tests** when tests are ticked, **Send to pharmacy** when medicines are written or saved, otherwise **Done — home**. “Call the next patient when I finish” calls the next token automatically.
+
+### Choosing tests and adding a missing test
+
+- Tests are picked as tick-boxes: tick as many as needed, or **Select all** for the tests shown (for example every test under Lab). The count and total price show underneath.
+- When a test is not in the list, type its name and press **Add “…” as a new test** (or **Test not in the list? Add it**). Enter the type (Lab, Ultrasound, X-ray, CT, MRI, ECG, Other) and the price in rupees (0 if free). It is saved to the hospital’s test list, ticked for this patient and billed at that price. A name that already exists is reused instead of duplicated.
+- Doctors, lab, radiology and reception can add tests (`POST /api/catalog/investigations`); admin can rename, reprice or switch off any test in Admin.
+
+### Lab multi-select
+
+- Each worklist row has a tick-box; the header box ticks every test that can be worked on (tests awaiting payment cannot be ticked).
+- **select all for patient** ticks all of one patient’s tests, such as a full blood panel.
+- With tests ticked, a dark bar offers **Mark samples collected** (or **Start scans** for imaging), **Enter results together** and **Clear**.
+- **Enter results together** opens one form with a section per test (values and remarks). Only filled sections are saved; the rest stay on the worklist. When the last test of a visit is reported, the patient goes back to the doctor as a revisit, as before.
+- **Add a test to the list** on the worklist adds a new test type for doctors to order.
+
+### What a doctor does not see
+
+Doctors get no department tabs on Today’s OPD or In-patients, no hospital figures strip, no Departments-today cards and no Doctors’ queues panel on Overview: only their own patients and their own work.
 
 ### Other look-and-feel rules
 
@@ -283,15 +309,26 @@ Open three windows side by side: reception (normal window), Ortho doctor (privat
 - [ ] Sign in as the IVF doctor — none of the Ortho patients appear in queue, OPD, in-patients, search or history; beds of Ortho patients show “Occupied”.
 - [ ] Type in any filter bar — the count changes and only matching rows stay.
 - [ ] Patient portal (`/portal`, mobile 9849010031): when that patient is called, the phone shows the full-screen alarm.
+- [ ] Reception: **New patient**, choose Orthopaedics — the footer shows the exact next ID; register — the dialog and the patient card show that ID.
+- [ ] Reception: **Existing patient**, type an ID such as OR0000023 — the patient is found and selected.
+- [ ] Doctor: no registration button anywhere; no department tabs on Today’s OPD or In-patients.
+- [ ] Doctor: search a test that does not exist, add it with a price — it is ticked and appears in the lab after ordering.
+- [ ] Lab: tick three tests (or **select all for patient**) — **Mark samples collected**, then **Enter results together**.
 
 The same flow is checked automatically before every release: `node scripts/smoke.mjs <server address>` (19 steps on a fresh database), `node --test test/*.test.js` (reminder repeat rules) and the in-browser demo back-end test.
 
 ## Issues found and fixed
 
-Ten problems were found while building these changes; all are fixed and covered by the checklist above. Commits are in `zetaacraftai/sivashankara-hms` on `main`.
+Sixteen problems were found while building these changes; all are fixed and covered by the checklist above. Commits are in `zetaacraftai/sivashankara-hms` on `main`.
 
 | Date | Commit | Issue | Fix |
 | --- | --- | --- | --- |
+| 18 Dec 2026 | `e9025ca` | The patient ID was not shown while registering or afterwards | Exact next ID in the form footer; confirmation dialog and dark ID badge after registering |
+| 18 Dec 2026 | `e9025ca` | The front desk offered only “New patient”; finding an existing patient was not obvious | **Existing patient** and **New patient** choices at the top of the desk |
+| 18 Dec 2026 | `e9025ca` | Doctors could register patients (server allowed it) and saw IVF’s Link couple | Registration limited to reception and nursing; Link couple hidden for doctors |
+| 18 Dec 2026 | `e9025ca` | Doctors still saw other departments’ tabs, figures and cards | Hidden for doctors on Today’s OPD, In-patients and Overview |
+| 18 Dec 2026 | `e9025ca` | The lab could act on one test at a time only | Tick-boxes, select all, select all for patient, bulk start, results for several tests in one form |
+| 18 Dec 2026 | `e9025ca` | A test missing from the list could not be ordered | Add a new test with type and price from the doctor’s picker or the lab worklist |
 | 18 Dec 2026 | `8adf1f7` | A doctor could call a second patient in through the row’s **Call** button while one was still inside; only “Call next” checked | Both calls now refuse while the room is busy, naming the token inside |
 | 18 Dec 2026 | `8adf1f7` | Doctors could open any patient’s history, visit or prescription, and the bed board and Overview showed other doctors’ patients | Server-side doctor isolation (`services/scope.js`); bed names hidden; Doctors’ queues panel hidden for doctors |
 | 18 Dec 2026 | `8adf1f7` | Nobody was told when the doctor called a token except the TV | Call-inside alarm for reception and nurses, full-screen alarm on the patient’s phone, **Ring again** |

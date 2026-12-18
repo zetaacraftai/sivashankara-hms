@@ -172,6 +172,32 @@ Print buttons sit on the doctor’s screen, Today’s OPD (**Rx**), the receptio
 
 The hospital address and phone are printed when `VITE_HOSPITAL_ADDRESS` and `VITE_HOSPITAL_PHONE` are set in Render before a build. Printing uses the browser’s own print dialog, so “Save as PDF” also works.
 
+## Admissions: stage button, procedure alerts and room booking
+
+An admitted patient’s screen has one **finish this stage** button, every procedure step notifies the doctor, and reception can hold a bed for a patient before admission.
+
+| Stage now | Button | Who | Server call |
+| --- | --- | --- | --- |
+| Admitted | Admission work-up finished → register procedure | Doctor | Opens Procedures |
+| Procedure planned | Finish procedure registration → start pre-op | Doctor, nurse | `PATCH /api/procedures/:id {status:'pre_op'}` |
+| Pre-op | Pre-op completed | Nurse, doctor | `PATCH /api/procedures/:id {pre_op_done:true}` sets `pre_op_done_at`, `pre_op_done_by` |
+| Pre-op completed | Pre-op done → start procedure | Doctor | `{status:'in_progress'}` |
+| In theatre | Procedure finished → post-op | Doctor | `{status:'done'}` |
+| Post-op | Post-op care finished → start discharge | Doctor | Opens Bill & discharge |
+
+Each step sends `procedure:alert` to the patient’s doctor and the surgeon (`doctor:<id>` rooms). Registration, pre-op start, theatre start and finish appear as notices that close after 12 seconds. **Pre-op completed** carries `alarm: 15` and rings the doctor’s screen for 15 seconds with the patient, ward, bed and procedure. The component is `components/DoctorAlerts.jsx`; it also shows the older `alert` events (report ready, emergency admission, patient on the way in), which were sent before but never displayed.
+
+### Room booking
+
+- `POST /api/beds/:id/book {patient_id, from_date, note}` (reception, admin) holds a free bed: status `blocked` plus `reserved_patient_id`, `reserved_from`, `reserved_note`, `reserved_by`, `reserved_at` on `beds`.
+- One booking per patient; a booked or non-free bed cannot be booked; an admitted patient cannot be booked.
+- On admission, `admit()` in `services/flow.js` uses the patient’s booked bed when no bed is chosen, and clears the booking. Assigning that bed by hand is also allowed.
+- `POST /api/beds/:id/unbook` frees it. Doctors see a booked bed as “Booked” with no name.
+
+### Department colours
+
+Doctors and nurses get a sidebar in their department’s colour (Ortho `#0B6A9C`, IVF `#B23C76`, Paediatrics `#6A43C9`, set by the `theme-*` and `rail-tinted` classes in `Layout.jsx`); other roles keep navy.
+
 ## Screens, tables and filters
 
 Every list and table has a filter bar: type any words and only rows containing all of them stay, matching any column (name, patient ID, mobile, doctor, medicine, test, bill number, date). A count shows how many rows are shown out of the total.
@@ -320,6 +346,19 @@ The same flow is checked automatically before every release: `node scripts/smoke
 ## Issues found and fixed
 
 Sixteen problems were found while building these changes; all are fixed and covered by the checklist above. Commits are in `zetaacraftai/sivashankara-hms` on `main`.
+
+Latest round, commit `df84620`:
+
+| Issue | Fix |
+| --- | --- |
+| Doctor alerts (report ready, emergency admission, patient on the way in) were sent by the server but no screen displayed them | `DoctorAlerts` shows them; procedure steps added; pre-op completed rings for 15 seconds |
+| Admissions had no single “finish this stage” action | Stage bar with one button per stage on the in-patient screen |
+| Pre-op could not be marked complete separately from starting the operation | `pre_op_done_at` on procedures and a **Pre-op completed** button for nurses and doctors |
+| No way to hold a bed before admission | Room booking on the bed board, used automatically at admission |
+| “Rx” and “ER” were unclear to staff | Labels spelled out as Prescription and Emergency |
+| Ortho doctors had the plain navy sidebar | Department-coloured sidebar for every doctor and nurse |
+
+Earlier rounds:
 
 | Date | Commit | Issue | Fix |
 | --- | --- | --- | --- |

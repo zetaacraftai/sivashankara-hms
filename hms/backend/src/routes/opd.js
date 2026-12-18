@@ -1,6 +1,7 @@
 // OPD + Emergency + live queue + the doctor's consultation desk
 import { Router } from 'express';
 import { db, tx, auth, bad, need, todayLocal, toPaise, toRupees, audit, config } from '../core.js';
+import { ready } from '../upgrade.js';
 import { nextUhid } from '../services/ids.js';
 import { setStage, getEncounter, nextToken, createBill, addItem, addPayment, admit, ipBill } from '../services/flow.js';
 import { broadcastQueue, broadcastCounts, liveCounts, queueFor, emitTo } from '../realtime.js';
@@ -45,6 +46,7 @@ r.post('/opd/register', auth('receptionist'), async (req, res) => {
 
 // ---------- Emergency: straight to admission (skips OPD) ----------
 r.post('/emergency', auth('receptionist', 'doctor', 'nurse'), async (req, res) => {
+  await ready();                                   // make sure patient-ID tables exist
   const b = req.body || {};
   need(b, 'dept_id');
   const out = await tx(async (c) => {
@@ -87,18 +89,25 @@ r.get('/opd/today', auth(), async (req, res) => {
   res.json(await db.many(`SELECT e.id,e.token_no,e.stage,e.outcome,e.queued_at,e.opened_at,e.dept_id,d.code AS dept_code,d.theme_color,
       e.doctor_id,(e.stage IN ('revisit_waiting','in_revisit')) AS is_revisit,s.full_name AS doctor,p.id AS patient_id,p.uhid,p.full_name,p.phone,p.gender,p.dob,e.chief_complaint,
       (SELECT COALESCE(sum(net-paid),0) FROM bills b WHERE b.encounter_id=e.id AND b.status<>'cancelled') AS due,
-      EXISTS (SELECT 1 FROM prescriptions rx WHERE rx.encounter_id=e.id) AS has_rx
+      EXISTS (SELECT 1 FROM prescriptions rx WHERE rx.encounter_id=e.id) AS has_rx,
+      (SELECT array_agg(rx.id ORDER BY rx.id) FROM prescriptions rx WHERE rx.encounter_id=e.id) AS rx_ids
     FROM encounters e JOIN patients p ON p.id=e.patient_id JOIN departments d ON d.id=e.dept_id LEFT JOIN staff s ON s.id=e.doctor_id
     WHERE e.kind='OP' AND e.visit_date=$1 AND ($2::smallint IS NULL OR e.dept_id=$2) ORDER BY d.id, e.doctor_id, e.token_no NULLS LAST, e.opened_at`,
     [todayLocal(), req.query.dept_id || null]).then(rows => rows.map(x => ({ ...x, due: toRupees(x.due) }))));
 });
 
 // Doctor calls the next patient (or a specific one)
-r.post('/queue/next', auth('doctor'), async (req, res) => {
+// One patient with a doctor at a time: the next one can be called only when the room is free
+async function roomBusy(c, doctorId) {
+  return db.one(`SELECT e.id, e.token_no, p.full_name FROM encounters e JOIN patients p ON p.id=e.patient_id
+    WHERE e.doctor_id=$1 AND e.visit_date=$2 AND e.stage IN ('in_consult','in_revisit') LIMIT 1`, [doctorId, todayLocal()], c);
+}
+r.post('/queue/next', auth('doctor', 'receptionist'), async (req, res) => {
   const doctorId = req.user.role === 'doctor' ? req.user.sub : req.body.doctor_id;
+  if (!doctorId) throw bad('Choose the doctor');
   const enc = await tx(async (c) => {
-    const busy = await db.one(`SELECT id FROM encounters WHERE doctor_id=$1 AND visit_date=$2 AND stage IN ('in_consult','in_revisit')`, [doctorId, todayLocal()], c);
-    if (busy) throw bad('Finish the current patient first');
+    const busy = await roomBusy(c, doctorId);
+    if (busy) throw bad(`Token ${busy.token_no} (${busy.full_name}) is still with the doctor — finish that visit first`);
     const nxt = await db.one(`SELECT * FROM encounters WHERE doctor_id=$1 AND visit_date=$2 AND stage IN ('waiting','revisit_waiting')
       ORDER BY is_emergency DESC, queued_at LIMIT 1 FOR UPDATE SKIP LOCKED`, [doctorId, todayLocal()], c);
     if (!nxt) return null;
@@ -108,9 +117,12 @@ r.post('/queue/next', auth('doctor'), async (req, res) => {
   await afterCall(enc);
   res.json(enc);
 });
-r.post('/encounters/:id/call', auth('doctor'), async (req, res) => {
+r.post('/encounters/:id/call', auth('doctor', 'receptionist'), async (req, res) => {
   const enc = await tx(async (c) => {
     const e = await getEncounter(c, req.params.id, true);
+    if (!['waiting', 'revisit_waiting'].includes(e.stage)) throw bad(e.stage === 'registered' ? 'Collect the consultation fee first' : 'This patient is not waiting');
+    const busy = await roomBusy(c, e.doctor_id);
+    if (busy) throw bad(`Token ${busy.token_no} (${busy.full_name}) is still with the doctor — finish that visit first`);
     return setStage(c, e, e.stage === 'revisit_waiting' ? 'in_revisit' : 'in_consult', req.user.sub);
   });
   await afterCall(enc);

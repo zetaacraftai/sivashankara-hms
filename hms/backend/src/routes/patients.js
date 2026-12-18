@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { db, tx, auth, bad, notFound, need, audit, toRupees } from '../core.js';
+import { ready } from '../upgrade.js';
 import { nextUhid, UHID_RE } from '../services/ids.js';
 
 const r = Router();
@@ -42,6 +43,7 @@ r.get('/', auth(), async (req, res) => {
 
 // Register (optionally with IVF couple: partner may be omitted)
 r.post('/', auth('receptionist', 'doctor', 'nurse'), async (req, res) => {
+  await ready();                                   // make sure patient-ID tables exist
   const out = await tx(async (c) => {
     if (req.body.couple && !req.body.dept_id) req.body.dept_id = (await db.one(`SELECT id FROM departments WHERE code='IVF'`, [], c))?.id;
     const patient = await insertPatient(c, req.body, req.user.sub);

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useOutletContext, Link, useNavigate } from 'react-router-dom';
 import { api, deptCls, tvLinkProps, inr, today, fmtTime } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { useLoad, useSocket, Empty, DeptTag, StageTag } from '../components/ui.jsx';
+import { useLoad, useSocket, useLive, Empty, DeptTag, StageTag, Icon } from '../components/ui.jsx';
+import { RxPrintModal } from '../components/RxPrint.jsx';
 import BillModal from '../components/BillModal.jsx';
 import { StorageBar } from './Admin.jsx';
 
@@ -22,7 +23,8 @@ function ReceptionToday() {
   const [opd, reloadO] = useLoad(() => api.get('/opd/today'));
   const [ips] = useLoad(() => api.get('/encounters?kind=IP&active=1'));
   const [bill, setBill] = useState(null);
-  useSocket(['queue:changed', 'counts:update', 'appointment:new', 'billing:due'], () => { reloadDue(); reloadA(); reloadO(); });
+  useLive(() => { reloadDue(); reloadA(); reloadO(); }, ['appointment:new', 'billing:due']);
+  const [printId, setPrintId] = useState(null);
   const attention = (opd || []).filter((r) => ['registered', 'revisit_waiting', 'pharmacy'].includes(r.stage));
   const pendingAppts = (appts || []).filter((a) => ['requested', 'confirmed'].includes(a.status));
   const checkIn = (a) => nav(`/desk?phone=${a.phone}&appt=${a.id}&dept=${a.dept_id}${a.doctor_id ? `&doctor=${a.doctor_id}` : ''}`);
@@ -52,10 +54,53 @@ function ReceptionToday() {
             <div className="token sm">{r.token_no}</div>
             <div className="grow"><b>{r.full_name}</b><div className="small muted">{r.doctor} · since {fmtTime(r.opened_at)}</div></div>
             <StageTag stage={r.stage} />
+            {r.rx_ids?.length > 0 && <button className="btn sm ghost" title="Print prescription" onClick={() => setPrintId(r.rx_ids[r.rx_ids.length - 1])}><Icon name="print" /></button>}
           </div>))}
       </section>
+      {printId && <RxPrintModal id={printId} onClose={() => setPrintId(null)} />}
       {bill && <BillModal billId={bill} onClose={() => { setBill(null); reloadDue(); reloadO(); }} />}
     </div>
+  );
+}
+
+// Each role sees its own patient list first on the Overview
+const ROLE_LIST = {
+  doctor: { title: 'My patients today', link: ['/queue', 'Open my queue'], load: (u) => api.get(`/queue?doctor_id=${u.id}`) },
+  pharmacist: { title: 'Prescriptions to dispense', link: ['/pharmacy', 'Open pharmacy'], load: () => api.get('/pharmacy/queue') },
+  lab_tech: { title: 'Tests to do', link: ['/worklist', 'Open worklist'], load: () => api.get('/investigations/worklist?category=lab') },
+  radiology_tech: { title: 'Scans to do', link: ['/worklist', 'Open worklist'], load: () => api.get('/investigations/worklist') },
+  nurse: { title: 'In-patients on my ward', link: ['/ip', 'Open in-patients'], load: (u) => api.get(`/encounters?kind=IP&active=1${u.dept_id ? `&dept_id=${u.dept_id}` : ''}`) },
+  billing: { title: 'Bills to collect', link: ['/billing', 'Open billing'], load: () => api.get('/bills?status=due') },
+};
+function RoleToday({ user }) {
+  const cfg = ROLE_LIST[user.role];
+  const [rows, reload] = useLoad(() => (cfg ? cfg.load(user) : Promise.resolve(null)));
+  const [printId, setPrintId] = useState(null);
+  useLive(reload, ['queue:update', 'pharmacy:changed', 'worklist:changed']);
+  if (!cfg) return null;
+  const list = rows || [];
+  const row = (r) => {
+    switch (user.role) {
+      case 'doctor': return { key: r.encounter_id, token: r.token_no + (r.is_revisit ? 'R' : ''), name: r.full_name, sub: `${r.uhid} · ${r.gender} ${r.age ?? ''} · since ${fmtTime(r.queued_at)}`, tag: <StageTag stage={r.stage} />, now: ['in_consult', 'in_revisit'].includes(r.stage) };
+      case 'pharmacist': return { key: r.id, token: r.kind === 'IP' ? 'IP' : r.token_no, name: r.full_name, sub: `${r.uhid} · ${r.doctor} · ${r.items.map((i) => i.drug).join(', ')}`, tag: <span className={`tag ${r.stage === 'pharmacy' || r.kind === 'IP' ? 'ok' : 'warn'}`}>{r.stage === 'pharmacy' || r.kind === 'IP' ? 'Ready' : 'Coming later'}</span>, print: r.id };
+      case 'lab_tech': case 'radiology_tech': return { key: r.id, token: r.kind === 'IP' ? 'IP' : '•', name: r.full_name, sub: `${r.uhid} · ${r.name} · ${fmtTime(r.ordered_at)}`, tag: r.status === 'ordered' ? <span className="tag warn">Awaiting payment</span> : <span className="tag accent">{r.status.replace('_', ' ')}</span> };
+      case 'nurse': return { key: r.id, token: r.bed_no || '—', name: r.full_name, sub: `${r.uhid} · ${r.ward || 'no bed yet'} · ${r.doctor || ''}`, tag: <StageTag stage={r.stage} /> };
+      default: return { key: r.id, token: '₹', name: r.full_name, sub: `${r.bill_no} · ${r.kind}`, tag: <span className="num">{inr(r.due)}</span> };
+    }
+  };
+  return (
+    <section className="panel role-today">
+      <div className="panel-h"><div className="row"><h3>{cfg.title}</h3><span className="tab-n">{list.length}</span><span className="live-pill">Live</span></div><Link className="btn sm primary" to={cfg.link[0]}>{cfg.link[1]}</Link></div>
+      {!list.length ? <Empty title="Nothing waiting">New patients appear here the moment they reach you.</Empty> : (
+        <div className="role-list">{list.map(row).map((x) => (
+          <div key={x.key} className={`qrow ${x.now ? 'is-now' : ''}`}>
+            <div className="token sm">{x.token}</div>
+            <div className="grow"><b>{x.name}</b><div className="small muted">{x.sub}</div></div>
+            {x.tag}
+            {x.print && <button className="btn sm ghost" title="Print prescription" onClick={() => setPrintId(x.print)}><Icon name="print" /></button>}
+          </div>))}</div>)}
+      {printId && <RxPrintModal id={printId} onClose={() => setPrintId(null)} />}
+    </section>
   );
 }
 
@@ -63,7 +108,7 @@ export default function Dashboard() {
   const { counts } = useOutletContext();
   const { user } = useAuth();
   const [queue, reloadQ] = useLoad(() => api.get('/queue'));
-  useSocket(['queue:changed', 'counts:update'], () => reloadQ());
+  useLive(reloadQ);
 
   const byDoc = {};
   for (const r of queue || []) (byDoc[r.doctor_id] ||= { doctor: r.doctor, dept_id: r.dept_id, rows: [] }).rows.push(r);
@@ -86,6 +131,8 @@ export default function Dashboard() {
           <Link className="btn" to="/reminders">Set a reminder</Link>
         </div>
       </div>
+
+      <RoleToday user={user} />
 
       {counts && (
         <div className="figures">

@@ -487,3 +487,24 @@ h3 { font-size: 14.5px; }
 .choice.compact button { flex: 0 0 auto; }
 .qrow .tag { font-size: 11px; padding: 2px 7px; }
 .one-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* v3: required marks, validation, no clipped text */
+.req { color: var(--danger); font-style: normal; font-weight: 700; margin-left: 3px; }
+.field.invalid .input, .field.invalid .dept-pick button, .field.invalid .choice button { border-color: var(--danger); }
+.field.invalid .input { box-shadow: 0 0 0 3px var(--danger-tint); }
+.field-err { font-style: normal; font-size: 12.5px; color: var(--danger); font-weight: 600; }
+.err-text { color: var(--danger); font-weight: 600; }
+.hint-box { background: var(--line-2); border-radius: 10px; padding: 9px 12px; font-size: 13.5px; color: var(--ink-2); }
+.one-line { display: block; overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+.choice { flex-wrap: wrap; }
+.choice button { flex: 1 1 auto; white-space: normal; overflow: visible; text-overflow: clip; min-width: max-content; }
+.input.select .grow { white-space: normal; overflow: visible; text-overflow: clip; }
+.select-list > div { white-space: normal; }
+.qrow .grow, .lrow .grow { overflow-wrap: anywhere; }
+.qrow > .tag, .lrow > .tag, .qrow > .btn, .lrow > .btn { flex: none; }
+.table td { overflow-wrap: anywhere; }
+.panel-h { flex-wrap: wrap; }
+.role-list { max-height: 360px; overflow: auto; }
+.call-next { display: grid; justify-items: end; gap: 4px; }
+.auto-next { display: flex; margin-top: 3px; font-size: 12.5px; color: var(--ink-2); }
+.dash-3 .panel { max-height: 440px; overflow: auto; }

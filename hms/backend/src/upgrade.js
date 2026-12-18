@@ -30,3 +30,10 @@ export async function ensureUpgrades() {
       SELECT left(uhid,2), max(substr(uhid,3)::int) FROM patients WHERE uhid ~ '^[A-Z]{2}[0-9]{7}$' GROUP BY 1
     ON CONFLICT (prefix) DO UPDATE SET last_no = GREATEST(id_counters.last_no, EXCLUDED.last_no)`);
 }
+
+// Run the upgrades once per process (retried on the next call if they failed)
+let pending = null;
+export function ready() {
+  if (!pending) pending = ensureUpgrades().catch((e) => { pending = null; throw e; });
+  return pending;
+}

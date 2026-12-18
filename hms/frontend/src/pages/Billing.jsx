@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, inr, fmtDT, today } from '../api.js';
-import { useLoad, useSocket, Empty, Seg } from '../components/ui.jsx';
+import { useLoad, useSocket, Empty, Seg, useLive } from '../components/ui.jsx';
 import BillModal from '../components/BillModal.jsx';
 
 export default function Billing() {
@@ -8,7 +8,7 @@ export default function Billing() {
   const [bills, reload] = useLoad(() => api.get(`/bills?${filter === 'due' ? 'status=due' : filter === 'ip' ? 'kind=IP&status=open' : `date=${today()}`}`), [filter]);
   const [sum, reloadSum] = useLoad(() => api.get('/bills/summary/today'));
   const [sel, setSel] = useState(null);
-  useSocket(['queue:changed', 'billing:due', 'pharmacy:changed'], () => { reload(); reloadSum(); });
+  useLive(() => { reload(); reloadSum(); }, ['billing:due']);
   return (
     <div>
       <div className="page-head">

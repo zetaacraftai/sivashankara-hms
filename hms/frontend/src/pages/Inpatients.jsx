@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, inr, fmtDT, fmtDate, ageOf, deptCls } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { useLoad, useSocket, useAction, useConfirm, Journey, Empty, Field, Seg, Tabs, DeptTabs, StageTag, DeptTag, SearchBox, Select, Icon } from '../components/ui.jsx';
+import { useLoad, useSocket, useAction, useConfirm, Journey, Empty, Field, Seg, Tabs, DeptTabs, StageTag, DeptTag, SearchBox, Select, Icon, useLive } from '../components/ui.jsx';
 import { RxPrintModal } from '../components/RxPrint.jsx';
 import { Vitals, InvestigationPicker, RxEditor, Results } from '../components/Clinical.jsx';
 import BillModal from '../components/BillModal.jsx';
@@ -157,7 +157,7 @@ export default function Inpatients() {
   const [tab, setTab] = useState('notes');
   const load = () => id && api.get(`/encounters/${id}`).then(setEnc).catch(() => setEnc(null));
   useEffect(() => { setEnc(null); load(); }, [id]); // eslint-disable-line
-  useSocket(['beds:changed', 'encounter:note', 'ot:changed'], () => { reloadList(); load(); });
+  useLive(() => { reloadList(); load(); }, ['beds:changed', 'encounter:note', 'ot:changed']);
   const reload = () => { load(); reloadList(); };
   const rows = (list || []).filter((r) => (!dept || String(r.dept_id) === dept) && (!q || (r.full_name + r.uhid + (r.bed_no || '')).toLowerCase().includes(q.toLowerCase())));
   const byDept = (list || []).reduce((m, r) => ({ ...m, [r.dept_id]: (m[r.dept_id] || 0) + 1 }), {});

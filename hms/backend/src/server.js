@@ -6,10 +6,10 @@ import cors from 'cors';
 import { config, HttpError, pool } from './core.js';
 import { initRealtime } from './realtime.js';
 import { startScheduler } from './services/scheduler.js';
-import { ensureUpgrades } from './upgrade.js';
+import { ready } from './upgrade.js';
+import { emitTo, broadcastCounts } from './realtime.js';
 
-let upgraded = false;
-const upgrade = () => upgraded ? Promise.resolve() : ensureUpgrades().then(() => { upgraded = true; }).catch((e) => console.error('upgrade', e.message));
+const upgrade = () => ready().catch((e) => console.error('upgrade', e.message));
 import authR from './routes/auth.js';
 import publicR from './routes/public.js';
 import patientsR from './routes/patients.js';
@@ -50,6 +50,16 @@ app.get('/api/health', async (_req, res) => {
       : 'Database error.';
     res.status(503).json({ ok: false, problem: hint, detail: m.replace(/postgres(ql)?:\/\/[^\s]+/g, '[hidden]').slice(0, 200) });
   }
+});
+// Any successful change tells every open screen to refresh (front desk, doctor, lab, pharmacy, billing…)
+let flowT;
+app.use('/api', (req, res, next) => {
+  if (req.method !== 'GET') res.on('finish', () => {
+    if (res.statusCode >= 400 || req.path.startsWith('/auth')) return;
+    clearTimeout(flowT);
+    flowT = setTimeout(() => { emitTo('hospital', 'flow:changed', { at: Date.now() }); broadcastCounts(); }, 250);
+  });
+  next();
 });
 app.use('/api/auth', authR);
 app.use('/api/public', publicR);

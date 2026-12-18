@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { api, fmtTime, ageOf, deptCls, session } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { useLoad, useSocket, useAction, Modal, Field, Empty, Tabs, DeptTag } from '../components/ui.jsx';
+import { useLoad, useSocket, useAction, Modal, Field, Empty, Tabs, DeptTag, useLive } from '../components/ui.jsx';
 import { playSound } from '../components/AlarmCenter.jsx';
 
 const IMG = 'usg,xray,ct,mri,ecg';
@@ -45,7 +45,7 @@ export default function Worklist() {
   const [sel, setSel] = useState(null);
   const [run] = useAction();
   useSocket('worklist:changed', () => { reload(); });
-  useSocket(['counts:update', 'queue:changed'], () => reload());
+  useLive(reload);
   const status = (o, s) => run(() => api.post(`/investigations/${o.id}/status`, { status: s })).then(reload);
   return (
     <div>

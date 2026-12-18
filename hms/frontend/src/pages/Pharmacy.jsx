@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, inr, fmtTime, ageOf } from '../api.js';
-import { useLoad, useSocket, useAction, Empty, Seg, Tabs, Modal, Field, Icon } from '../components/ui.jsx';
+import { useLoad, useSocket, useAction, Empty, Seg, Tabs, Modal, Field, Icon, useLive } from '../components/ui.jsx';
 import { RxPrintModal } from '../components/RxPrint.jsx';
 import { playSound } from '../components/AlarmCenter.jsx';
 
@@ -42,7 +42,7 @@ export default function Pharmacy() {
   const [sel, setSel] = useState(null);
   const [printId, setPrintId] = useState(null);
   useSocket('pharmacy:changed', () => { playSound('chime'); reload(); reloadA(); });
-  useSocket('queue:changed', () => reload());
+  useLive(() => { reload(); reloadA(); });
   const now = (rows || []).filter((r) => r.kind === 'IP' || r.stage === 'pharmacy');
   const later = (rows || []).filter((r) => !(r.kind === 'IP' || r.stage === 'pharmacy'));
   const list = tab === 'now' ? now : later;

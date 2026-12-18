@@ -90,6 +90,16 @@ export function useSocket(event, handler) {
   }, [String(event)]); // eslint-disable-line
 }
 
+/** Keep a screen current: refresh on any change anywhere in the hospital, plus every 20 s as a safety net. */
+export function useLive(fn, extra = []) {
+  const f = useRef(fn); f.current = fn;
+  useSocket(['flow:changed', ...[].concat(extra)], () => f.current());
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === 'visible') f.current(); }, 20000);
+    return () => clearInterval(t);
+  }, []);
+}
+
 // ---------- Building blocks ----------
 export function Modal({ title, onClose, children, footer, wide }) {
   useEffect(() => {
@@ -107,7 +117,11 @@ export function Modal({ title, onClose, children, footer, wide }) {
     </div>
   );
 }
-export const Field = ({ label, children, className = '' }) => <label className={`field ${className}`}><span>{label}</span>{children}</label>;
+export const Field = ({ label, children, className = '', required, error }) => (
+  <label className={`field ${error ? 'invalid' : ''} ${className}`}>
+    <span>{label}{required && <i className="req" aria-hidden="true">*</i>}</span>{children}
+    {error && <em className="field-err">{error}</em>}
+  </label>);
 export const Empty = ({ title, children }) => <div className="empty"><b>{title}</b>{children}</div>;
 export const DeptTag = ({ code, children }) => <span className={`tag dept-tag ${deptCls(code)}`}>{children || code}</span>;
 

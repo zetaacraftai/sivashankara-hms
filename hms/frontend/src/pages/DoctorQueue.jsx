@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ageOf, fmtTime, fmtDate, deptCls } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { useLoad, useSocket, useAction, useConfirm, Journey, Empty, Field, Modal, Tabs, Icon, Select } from '../components/ui.jsx';
+import { useLoad, useSocket, useLive, useAction, useConfirm, Journey, Empty, Field, Modal, Tabs, Icon, Select } from '../components/ui.jsx';
 import { RxPrintModal } from '../components/RxPrint.jsx';
 import { Vitals, InvestigationPicker, RxEditor, Results } from '../components/Clinical.jsx';
 import PatientHistory from '../components/PatientHistory.jsx';
@@ -90,6 +90,9 @@ export default function DoctorQueue() {
     if ((d.rows || []).length > (queue || []).length) playSound('chime');
     reload();
   });
+  useLive(() => { reload(); if (enc) loadEnc(enc.id).catch(() => {}); });
+  const [autoNext, setAutoNext] = useState(() => { try { return localStorage.getItem('hms.autoNext') === '1'; } catch { return false; } });
+  const toggleAuto = (v) => { setAutoNext(v); try { localStorage.setItem('hms.autoNext', v ? '1' : '0'); } catch { /* storage blocked */ } };
   const current = (queue || []).find((r) => ['in_consult', 'in_revisit'].includes(r.stage));
   const waiting = (queue || []).filter((r) => r !== current);
   const revisits = waiting.filter((r) => r.is_revisit).length;
@@ -120,6 +123,7 @@ export default function DoctorQueue() {
     const r = await run(() => api.post(`/encounters/${enc.id}/consult`, body),
       { investigations: 'Sent for tests — you will be alerted when reports are ready', pharmacy: 'Sent to pharmacy', close: 'Visit completed', admit: 'Patient admitted' }[decision]);
     if (r) {
+      if (autoNext && decision !== 'admit') setTimeout(() => api.post('/queue/next').then((n) => { if (!n?.empty) reload(); }).catch(() => {}), 300);
       if (r.encounter?.stage === 'pharmacy' && decision === 'close') setTimeout(() => run(async () => {}, 'Prescription pending — the patient goes to the pharmacy first'), 50);
       setAdmit(false); setEnc(null); reload();
     }
@@ -136,7 +140,10 @@ export default function DoctorQueue() {
       <div className="page-head">
         <div><h1>My queue</h1>
           <div className="head-stats"><span><b>{waiting.length}</b> waiting</span><span><b>{revisits}</b> back with reports</span>{current && <span className="on"><b>{current.token_no}</b> in the room</span>}</div></div>
-        <button className="btn primary lg" disabled={!!current || busy || !waiting.length} onClick={callNext}>Call next patient</button>
+        <div className="call-next">
+          <button className="btn primary lg" disabled={!!current || busy || !waiting.length} onClick={callNext}>Call next patient</button>
+          <span className="small muted">{current ? `Finish token ${current.token_no} to call the next one` : waiting.length ? `Next: token ${[...waiting].sort((a, b) => (b.is_emergency - a.is_emergency) || new Date(a.queued_at) - new Date(b.queued_at))[0].token_no}` : 'No one waiting'}</span>
+        </div>
       </div>
       <div className="split">
         <section className="panel sticky-col">
@@ -203,7 +210,8 @@ export default function DoctorQueue() {
                 </div>
 
                 <div className="finish-bar">
-                  <span className="small muted grow">Finish this visit{savedOpen.length ? ' · prescription is waiting at the pharmacy' : ''}</span>
+                  <span className="small muted grow">Finish this visit{savedOpen.length ? ' · prescription is waiting at the pharmacy' : ''}
+                    <label className="check auto-next"><input type="checkbox" checked={autoNext} onChange={(e) => toggleAuto(e.target.checked)} />Call the next patient when I finish</label></span>
                   <button className="btn" disabled={busy || !tests.length} onClick={() => finish('investigations')}><Icon name="flask" />Send for tests</button>
                   <button className="btn" disabled={busy || (!rxReady && !savedOpen.length) || tests.length > 0} onClick={() => finish('pharmacy')}><Icon name="pill" />Send to pharmacy</button>
                   <button className="btn" disabled={busy || tests.length > 0} onClick={() => finish('close')}><Icon name="check" />Done — home</button>

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, inr, ageOf, deptCls, fmtTime } from '../api.js';
-import { Field, Modal, Empty, Seg, SearchBox, DeptTag, StageTag, Choice, useLoad, useAction, useSocket, Icon, Select } from '../components/ui.jsx';
+import { Field, Modal, Empty, Seg, SearchBox, DeptTag, StageTag, Choice, useLoad, useAction, useSocket, Icon, Select, useLive } from '../components/ui.jsx';
 
 const BLOOD = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
 
@@ -12,38 +12,48 @@ export function PatientForm({ onClose, onSaved, initial = {}, defaultDept }) {
   const [ivf, setIvf] = useState(false);
   const [partner, setPartner] = useState({});
   const [run, busy] = useAction();
+  const [tried, setTried] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const active = (depts || []).filter((d) => d.is_active);
   const dept = active.find((d) => String(d.id) === String(f.dept_id));
   const ivfDept = active.find((d) => d.code === 'IVF');
   const toggleIvf = (on) => { setIvf(on); if (on && ivfDept) setF({ ...f, dept_id: ivfDept.id }); };
+  const errs = {
+    dept_id: !f.dept_id && 'Choose the department',
+    full_name: !f.full_name?.trim() && 'Enter the patient’s name',
+    phone: !/^\d{10}$/.test(f.phone || '') && (f.phone ? 'Mobile number must be 10 digits' : 'Enter the mobile number'),
+    age: f.age && (Number(f.age) < 0 || Number(f.age) > 120) && 'Age must be between 0 and 120',
+  };
+  const bad = Object.values(errs).filter(Boolean);
+  const err = (k) => (tried ? errs[k] || undefined : undefined);
   const save = async () => {
+    setTried(true);
+    if (bad.length) return;
     const body = { ...f };
     if (ivf) body.couple = { married_years: f.married_years, infertility_type: f.infertility_type, partner: partner.full_name ? { ...partner, gender: f.gender === 'F' ? 'M' : 'F' } : null };
     const r = await run(() => api.post('/patients', body), 'Patient registered');
     if (r) onSaved(r.patient, r.couple);
   };
-  const okPhone = /^\d{10}$/.test(f.phone || '');
   return (
     <Modal title="New patient" onClose={onClose} footer={<>
-      <span className="small muted grow">{dept ? <>Patient ID will start with <b>{dept.id_prefix || dept.code.slice(0, 2)}</b></> : 'Choose a department'}</span>
+      <span className={`small grow ${tried && bad.length ? 'err-text' : 'muted'}`}>{tried && bad.length ? `Fill the ${bad.length} field${bad.length > 1 ? 's' : ''} marked in red` : dept ? <>Patient ID will start with <b>{dept.id_prefix || dept.code.slice(0, 2)}</b></> : <><i className="req">*</i> marks a required field</>}</span>
       <button className="btn" onClick={onClose}>Cancel</button>
-      <button className="btn primary" disabled={busy || !f.full_name || !okPhone || !f.dept_id} onClick={save}>Register patient</button></>}>
+      <button className="btn primary" disabled={busy} onClick={save}>{busy ? 'Registering…' : 'Register patient'}</button></>}>
       <div className="stack">
-        <Field label="Department">
+        <Field label="Department" required error={err('dept_id')}>
           <div className="dept-pick">{active.map((d) => (
             <button key={d.id} type="button" className={`${deptCls(d.code)} ${String(f.dept_id) === String(d.id) ? 'on' : ''}`}
               onClick={() => { setF({ ...f, dept_id: d.id }); if (d.code !== 'IVF') setIvf(false); }}>
               <i />{d.name}<small>{d.id_prefix || d.code.slice(0, 2)}0000001</small></button>))}</div>
         </Field>
-        <Field label="Full name"><input className="input" value={f.full_name || ''} onChange={set('full_name')} autoFocus /></Field>
+        <Field label="Full name" required error={err('full_name')}><input className="input" value={f.full_name || ''} onChange={set('full_name')} autoFocus /></Field>
         <div className="grid-3">
-          <Field label="Gender"><Choice value={f.gender} onChange={(v) => setF({ ...f, gender: v })} options={[['F', 'Female'], ['M', 'Male'], ['O', 'Other']]} /></Field>
-          <Field label="Age (years)"><input className="input" type="number" min="0" max="120" value={f.age || ''} onChange={set('age')} /></Field>
+          <Field label="Gender" required><Choice value={f.gender} onChange={(v) => setF({ ...f, gender: v })} options={[['F', 'Female'], ['M', 'Male'], ['O', 'Other']]} /></Field>
+          <Field label="Age (years)" error={err('age')}><input className="input" type="number" min="0" max="120" value={f.age || ''} onChange={set('age')} /></Field>
           <Field label="or date of birth"><input className="input" type="date" value={f.dob || ''} onChange={set('dob')} /></Field>
         </div>
         <div className="grid-2">
-          <Field label="Mobile (WhatsApp)"><input className="input" inputMode="numeric" maxLength={10} value={f.phone || ''} onChange={(e) => setF({ ...f, phone: e.target.value.replace(/\D/g, '') })} placeholder="10 digits" /></Field>
+          <Field label="Mobile (WhatsApp)" required error={err('phone')}><input className="input" inputMode="numeric" maxLength={10} value={f.phone || ''} onChange={(e) => setF({ ...f, phone: e.target.value.replace(/\D/g, '') })} placeholder="10 digits" /></Field>
           <Field label="Alternate mobile"><input className="input" inputMode="numeric" maxLength={10} value={f.alt_phone || ''} onChange={(e) => setF({ ...f, alt_phone: e.target.value.replace(/\D/g, '') })} /></Field>
         </div>
         <div className="grid-2">
@@ -101,7 +111,7 @@ export default function FrontDesk() {
   const [er, setEr] = useState({ unknown: false, gender: 'M', advance_mode: 'cash' });
   const [run, busy] = useAction();
   const [today, reloadToday] = useLoad(() => api.get('/opd/today'));
-  useSocket(['queue:changed', 'counts:update'], reloadToday);
+  useLive(reloadToday);
   useEffect(() => { if (patient?.reg_dept_id && !opd.dept_id) setOpd((o) => ({ ...o, dept_id: patient.reg_dept_id, doctor_id: '' })); }, [patient?.id]); // eslint-disable-line
 
   useEffect(() => {
@@ -181,17 +191,17 @@ export default function FrontDesk() {
             <div className="panel">
               <div className="panel-h"><h2>OPD registration</h2>{fee > 0 && <span className="num" style={{ fontSize: 20 }}>{inr(fee)}</span>}</div>
               <div className="panel-b stack">
-                {!patient && <p className="muted">Select or register a patient first.</p>}
-                <Field label="Department">
+                {!patient && <p className="hint-box"><i className="req">*</i> Select a patient from the list, search above, or press “New patient”.</p>}
+                <Field label="Department" required>
                   <div className="dept-pick">{depts?.filter((d) => d.is_active).map((d) => (
                     <button key={d.id} type="button" className={`${String(opd.dept_id) === String(d.id) ? 'on' : ''} ${deptCls(d.code)}`}
                       onClick={() => setOpd({ ...opd, dept_id: d.id, doctor_id: '' })}><i />{d.name}<small>{inr(d.consult_fee)} consultation</small></button>))}</div>
                 </Field>
-                {opd.dept_id && <Field label="Doctor">
+                {opd.dept_id && <Field label="Doctor" required>
                   <Choice value={opd.doctor_id} onChange={(v) => setOpd({ ...opd, doctor_id: v })} options={deptDocs.map((d) => [d.id, d.full_name])} />
                 </Field>}
                 <Field label="Reason for visit"><input className="input" value={opd.complaint} onChange={(e) => setOpd({ ...opd, complaint: e.target.value })} placeholder="e.g. knee pain for 2 months" /></Field>
-                <Field label="Consultation fee">
+                <Field label="Consultation fee" required>
                   <Choice value={opd.pay} onChange={(v) => setOpd({ ...opd, pay: v })} options={[['cash', 'Cash'], ['upi', 'UPI'], ['card', 'Card'], ['later', 'Collect later']]} />
                 </Field>
                 {['upi', 'card'].includes(opd.pay) && <Field label="Transaction reference"><input className="input" value={opd.ref_no || ''} onChange={(e) => setOpd({ ...opd, ref_no: e.target.value })} /></Field>}
@@ -206,12 +216,12 @@ export default function FrontDesk() {
                 {(!patient || er.unknown) ? (
                   <div className="grid-3">
                     <Field label="Patient name (if known)"><input className="input" value={er.name || ''} onChange={(e) => setEr({ ...er, name: e.target.value })} /></Field>
-                    <Field label="Gender"><Select value={er.gender} onChange={(e) => setEr({ ...er, gender: e.target.value })}><option value="M">Male</option><option value="F">Female</option><option value="O">Other</option></Select></Field>
+                    <Field label="Gender" required><Select value={er.gender} onChange={(e) => setEr({ ...er, gender: e.target.value })}><option value="M">Male</option><option value="F">Female</option><option value="O">Other</option></Select></Field>
                     <Field label="Approx. age"><input className="input" type="number" value={er.age || ''} onChange={(e) => setEr({ ...er, age: e.target.value })} /></Field>
                   </div>
                 ) : <label className="check"><input type="checkbox" checked={er.unknown} onChange={(e) => setEr({ ...er, unknown: e.target.checked })} />Different / unidentified patient</label>}
                 <div className="grid-2">
-                  <Field label="Department"><Select value={er.dept_id || ''} onChange={(e) => setEr({ ...er, dept_id: e.target.value, doctor_id: '' })}><option value="">Choose…</option>{depts?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></Field>
+                  <Field label="Department" required><Select value={er.dept_id || ''} onChange={(e) => setEr({ ...er, dept_id: e.target.value, doctor_id: '' })}><option value="">Choose…</option>{depts?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></Field>
                   <Field label="Doctor on call"><Select value={er.doctor_id || ''} onChange={(e) => setEr({ ...er, doctor_id: e.target.value })}><option value="">Assign later</option>{(doctors || []).filter((d) => String(d.dept_id) === String(er.dept_id)).map((d) => <option key={d.id} value={d.id}>{d.full_name}</option>)}</Select></Field>
                 </div>
                 <Field label="What happened"><input className="input" value={er.complaint || ''} onChange={(e) => setEr({ ...er, complaint: e.target.value })} placeholder="e.g. road accident, suspected femur fracture" /></Field>

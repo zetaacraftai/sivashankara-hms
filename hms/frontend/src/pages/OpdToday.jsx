@@ -1,7 +1,8 @@
 import { Fragment, useState } from 'react';
 import { api, inr, fmtTime, deptCls } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { useLoad, useSocket, useAction, useConfirm, Tabs, DeptTabs, StageTag, DeptTag, Journey, Empty, Icon } from '../components/ui.jsx';
+import { RxPrintModal } from '../components/RxPrint.jsx';
+import { useLoad, useSocket, useAction, useConfirm, Tabs, DeptTabs, StageTag, DeptTag, Journey, Empty, Icon, useLive } from '../components/ui.jsx';
 import BillModal from '../components/BillModal.jsx';
 
 const GROUPS = {
@@ -24,7 +25,9 @@ export default function OpdToday() {
   const [open, setOpen] = useState(null);
   const [bill, setBill] = useState(null);
   const [run] = useAction();
-  useSocket(['queue:changed', 'counts:update'], reload);
+  const [printId, setPrintId] = useState(null);
+  const roomBusy = (docId) => (all || []).some((x) => x.doctor_id === docId && ['in_consult', 'in_revisit'].includes(x.stage));
+  useLive(reload);
 
   const list = rows.filter((r) => !GROUPS[group] || GROUPS[group].includes(r.stage));
   const n = (g) => rows.filter((r) => !GROUPS[g] || GROUPS[g].includes(r.stage)).length;
@@ -59,6 +62,10 @@ export default function OpdToday() {
                 <td onClick={(e) => e.stopPropagation()} style={{ textAlign: 'right' }}>
                   <div className="row" style={{ justifyContent: 'flex-end' }}>
                     {isDesk && r.due > 0 && <button className="btn sm primary" onClick={() => collect(r)}>Collect</button>}
+                    {r.rx_ids?.length > 0 && <button className="btn sm ghost" onClick={() => setPrintId(r.rx_ids[r.rx_ids.length - 1])}><Icon name="print" />Rx</button>}
+                    {isDesk && ['waiting', 'revisit_waiting'].includes(r.stage) && (roomBusy(r.doctor_id)
+                      ? <span className="small muted">Doctor busy</span>
+                      : <button className="btn sm" onClick={() => run(() => api.post(`/encounters/${r.id}/call`), `Token ${r.token_no} sent in to ${r.doctor}`).then(reload)}>Send in</button>)}
                     {isDesk && r.stage === 'investigations' && <button className="btn sm" onClick={() => run(() => api.post(`/encounters/${r.id}/revisit`), 'Back in the doctor\'s queue').then(reload)}>Back with reports</button>}
                     {isDesk && ['registered', 'waiting'].includes(r.stage) && <button className="btn sm ghost danger" onClick={async () => (await confirm({ title: `Cancel ${r.full_name}'s visit?`, body: `Token ${r.token_no} will be removed from the queue.`, confirmText: 'Cancel visit', cancelText: 'Keep visit', danger: true })) && run(() => api.post(`/encounters/${r.id}/cancel`, { reason: 'Left' }), 'Visit cancelled').then(reload)}>Cancel</button>}
                   </div>
@@ -69,6 +76,7 @@ export default function OpdToday() {
           </table>
         )}
       </div>
+      {printId && <RxPrintModal id={printId} onClose={() => setPrintId(null)} />}
       {bill && <BillModal billId={bill} onClose={() => setBill(null)} onPaid={reload} />}
     </div>
   );

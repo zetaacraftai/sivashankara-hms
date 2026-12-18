@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, today, deptCls } from '../api.js';
-import { useLoad, useSocket, useAction, Empty, DeptTag } from '../components/ui.jsx';
+import { useLoad, useSocket, useAction, Empty, DeptTag, useLive } from '../components/ui.jsx';
 
 export default function Appointments() {
   const [date, setDate] = useState(today());
   const [rows, reload] = useLoad(() => api.get(`/appointments?date=${date}`), [date]);
   const [run] = useAction();
   const nav = useNavigate();
-  useSocket('appointment:new', reload);
+  useLive(reload, ['appointment:new']);
   const checkIn = (a) => nav(`/desk?phone=${a.phone}&appt=${a.id}&dept=${a.dept_id}${a.doctor_id ? `&doctor=${a.doctor_id}` : ''}`);
   const set = (a, s) => run(() => api.post(`/appointments/${a.id}/status`, { status: s })).then(reload);
   return (

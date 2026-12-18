@@ -2,7 +2,7 @@
 import { engine } from './engine.js';
 import { Router, makeRes } from './express-shim.js';
 import { HttpError } from './core-shim.js';
-import { initRealtime } from '../../backend/src/realtime.js';
+import { initRealtime, emitTo, broadcastCounts } from '../../backend/src/realtime.js';
 import { startScheduler } from '../../backend/src/services/scheduler.js';
 import { ensureUpgrades } from '../../backend/src/upgrade.js';
 import authR from '../../backend/src/routes/auth.js';
@@ -56,6 +56,7 @@ export async function handle(method, url, headers = {}, body) {
   try {
     const done = await app.handle(req, res);
     if (!done) throw new HttpError(404, 'Unknown API route');
+    if (req.method !== 'GET' && !req.path.startsWith('/api/auth') && (res.statusCode || 200) < 400) setTimeout(() => { emitTo('hospital', 'flow:changed', {}); broadcastCounts(); }, 50);
   } catch (err) {
     let status = err.status || 500, msg = err.message;
     if (err.code === '23505') { status = 409; msg = 'Already exists (duplicate value)'; }

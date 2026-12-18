@@ -1,14 +1,14 @@
 import { useNavigate } from 'react-router-dom';
 import { api, fmtDate } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { useLoad, useSocket, useAction } from '../components/ui.jsx';
+import { useLoad, useSocket, useAction, useLive } from '../components/ui.jsx';
 
 export default function Beds() {
   const { user } = useAuth();
   const [beds, reload] = useLoad(() => api.get('/beds'));
   const [run] = useAction();
   const nav = useNavigate();
-  useSocket(['beds:changed', 'counts:update'], reload);
+  useLive(reload, ['beds:changed']);
   const wards = {};
   for (const b of beds || []) (wards[b.ward] ||= []).push(b);
   const n = (s) => (beds || []).filter((b) => b.status === s).length;

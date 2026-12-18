@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import { api, inr, fmtTime, deptCls } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { RxPrintModal } from '../components/RxPrint.jsx';
-import { useLoad, useSocket, useAction, useConfirm, Tabs, DeptTabs, StageTag, DeptTag, Journey, Empty, Icon, useLive } from '../components/ui.jsx';
+import { useLoad, useSocket, useAction, useConfirm, Tabs, DeptTabs, StageTag, DeptTag, Journey, Empty, Icon, useLive, FilterBar, rowMatches, useArrivals, NewTag } from '../components/ui.jsx';
 import BillModal from '../components/BillModal.jsx';
 
 const GROUPS = {
@@ -29,7 +29,10 @@ export default function OpdToday() {
   const roomBusy = (docId) => (all || []).some((x) => x.doctor_id === docId && ['in_consult', 'in_revisit'].includes(x.stage));
   useLive(reload);
 
-  const list = rows.filter((r) => !GROUPS[group] || GROUPS[group].includes(r.stage));
+  const [q, setQ] = useState('');
+  const isNew = useArrivals(all, (r) => `${r.id}:${r.stage}`);
+  const inGroup = rows.filter((r) => !GROUPS[group] || GROUPS[group].includes(r.stage));
+  const list = inGroup.filter((r) => rowMatches(r, q));
   const n = (g) => rows.filter((r) => !GROUPS[g] || GROUPS[g].includes(r.stage)).length;
   const byDept = (all || []).reduce((m, r) => ({ ...m, [r.dept_id]: (m[r.dept_id] || 0) + 1 }), {});
   const collect = async (r) => {
@@ -48,14 +51,15 @@ export default function OpdToday() {
         <DeptTabs depts={depts} value={dept} onChange={setDept} counts={byDept} />
         <Tabs value={group} onChange={setGroup} options={[['all', 'All', n('all')], ['waiting', 'Waiting', n('waiting')], ['doctor', 'With doctor', n('doctor')], ['tests', 'At tests', n('tests')], ['pharmacy', 'Pharmacy', n('pharmacy')], ['done', 'Done', n('done')]]} />
       </div>
+      <FilterBar q={q} onQ={setQ} shown={list.length} total={inGroup.length} />
       <div className="panel table-wrap">
         {!list.length ? <Empty title="No visits here yet">Registrations from the front desk appear instantly.</Empty> : (
           <table className="table">
             <thead><tr><th>Token</th><th>Patient</th><th className="hide-sm">Doctor</th><th>Status</th><th>Due</th><th></th></tr></thead>
             <tbody>{list.map((r) => (<Fragment key={r.id}>
-              <tr className={`click ${deptCls(r.dept_code)} dept-edge`} onClick={() => setOpen(open === r.id ? null : r.id)}>
+              <tr className={`click ${deptCls(r.dept_code)} dept-edge ${isNew(r) ? 'is-new' : ''}`} onClick={() => setOpen(open === r.id ? null : r.id)}>
                 <td><span className="token sm">{r.token_no ?? '—'}</span></td>
-                <td><b>{r.full_name}</b>{r.has_rx && <span className="tag accent" style={{ marginLeft: 6 }}>Rx</span>}<div className="small muted">{r.uhid} · in at {fmtTime(r.opened_at)}</div></td>
+                <td><b>{r.full_name}</b>{r.has_rx && <span className="tag accent" style={{ marginLeft: 6 }}>Rx</span>}{isNew(r) && <NewTag />}<div className="small muted">{r.uhid} · in at {fmtTime(r.opened_at)}</div></td>
                 <td className="hide-sm">{r.doctor}<div><DeptTag code={r.dept_code} /></div></td>
                 <td><StageTag stage={r.stage} /></td>
                 <td className="num">{r.due > 0 ? inr(r.due) : '—'}</td>

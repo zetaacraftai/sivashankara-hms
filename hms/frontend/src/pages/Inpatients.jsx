@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, inr, fmtDT, fmtDate, ageOf, deptCls } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { useLoad, useSocket, useAction, useConfirm, Journey, Empty, Field, Seg, Tabs, DeptTabs, StageTag, DeptTag, SearchBox, Select, Icon, useLive } from '../components/ui.jsx';
+import { useLoad, useSocket, useAction, useConfirm, Journey, Empty, Field, Seg, Tabs, DeptTabs, StageTag, DeptTag, SearchBox, Select, Icon, useLive, useArrivals } from '../components/ui.jsx';
 import { RxPrintModal } from '../components/RxPrint.jsx';
 import { Vitals, InvestigationPicker, RxEditor, Results } from '../components/Clinical.jsx';
 import BillModal from '../components/BillModal.jsx';
@@ -160,20 +160,21 @@ export default function Inpatients() {
   useLive(() => { reloadList(); load(); }, ['beds:changed', 'encounter:note', 'ot:changed']);
   const reload = () => { load(); reloadList(); };
   const rows = (list || []).filter((r) => (!dept || String(r.dept_id) === dept) && (!q || (r.full_name + r.uhid + (r.bed_no || '')).toLowerCase().includes(q.toLowerCase())));
+  const isNew = useArrivals(list, (r) => `${r.id}:${r.stage}`);
   const byDept = (list || []).reduce((m, r) => ({ ...m, [r.dept_id]: (m[r.dept_id] || 0) + 1 }), {});
 
   return (
     <div>
       <div className="page-head">
-        <div><h1>In-patients</h1><p>{list?.length ?? 0} currently admitted</p></div>
-        {user.role === 'doctor' && <Seg value={mine ? 'mine' : 'all'} onChange={(v) => setMine(v === 'mine')} options={[['mine', 'My patients'], ['all', 'All']]} />}
+        <div><h1>In-patients</h1><p>{list?.length ?? 0} currently admitted{user.role === 'doctor' ? ' under your care' : ''}</p></div>
+
       </div>
       <div className="tab-stack"><DeptTabs depts={depts} value={dept} onChange={setDept} counts={byDept} /></div>
       <div className="split">
         <section className="panel sticky-col">
           <div className="panel-b"><SearchBox value={q} onChange={setQ} placeholder="Name, UHID or bed" /></div>
           {!rows.length ? <Empty title="No admitted patients" /> : rows.map((r) => (
-            <button key={r.id} onClick={() => nav(`/ip/${r.id}`)} className={`qrow as-btn edge ${deptCls(r.dept_code)} ${String(r.id) === id ? 'is-sel' : ''}`}>
+            <button key={r.id} onClick={() => nav(`/ip/${r.id}`)} className={`qrow as-btn edge ${deptCls(r.dept_code)} ${String(r.id) === id ? 'is-sel' : ''} ${isNew(r) ? 'is-new' : ''}`}>
               <div className="grow"><b>{r.full_name}</b>{r.is_emergency && <span className="tag danger" style={{ marginLeft: 6 }}>ER</span>}
                 <div className="small muted">{r.bed_no ? `${r.ward} ${r.bed_no}` : 'No bed yet'} · day {Math.max(1, Math.ceil((Date.now() - new Date(r.admitted_at)) / 86400000))} · {r.doctor || 'unassigned'}</div></div>
               <StageTag stage={r.stage} />

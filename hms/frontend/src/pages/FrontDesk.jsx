@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, inr, ageOf, deptCls, fmtTime } from '../api.js';
-import { Field, Modal, Empty, Seg, SearchBox, DeptTag, StageTag, Choice, useLoad, useAction, useSocket, Icon, Select, useLive } from '../components/ui.jsx';
+import { Field, Modal, Empty, Seg, SearchBox, DeptTag, StageTag, Choice, useLoad, useAction, useSocket, Icon, Select, useLive, useArrivals } from '../components/ui.jsx';
 
 const BLOOD = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
 
@@ -112,6 +112,7 @@ export default function FrontDesk() {
   const [run, busy] = useAction();
   const [today, reloadToday] = useLoad(() => api.get('/opd/today'));
   useLive(reloadToday);
+  const isNew = useArrivals(today, (t) => `${t.id}:${t.stage}`);
   useEffect(() => { if (patient?.reg_dept_id && !opd.dept_id) setOpd((o) => ({ ...o, dept_id: patient.reg_dept_id, doctor_id: '' })); }, [patient?.id]); // eslint-disable-line
 
   useEffect(() => {
@@ -168,7 +169,7 @@ export default function FrontDesk() {
               <div className="list-h"><span>Today's tokens</span><b>{today?.length || 0}</b></div>
               {!today?.length ? <Empty title="No tokens yet today">Issued tokens are listed here in order.</Empty> :
                 today.filter((t) => t.token_no).map((t) => (
-                  <button key={t.id} className={`qrow as-btn ${deptCls(t.dept_code)} ${patient?.id === t.patient_id ? 'is-sel' : ''}`}
+                  <button key={t.id} className={`qrow as-btn ${deptCls(t.dept_code)} ${patient?.id === t.patient_id ? 'is-sel' : ''} ${isNew(t) ? 'is-new' : ''}`}
                     onClick={() => setPatient({ id: t.patient_id, uhid: t.uhid, full_name: t.full_name, gender: t.gender, dob: t.dob, phone: t.phone })}>
                     <div className="token">{t.token_no}</div>
                     <div className="grow"><b className="one-line">{t.full_name}</b><div className="small muted one-line">{t.uhid} · {fmtTime(t.opened_at)}</div></div>

@@ -4,6 +4,7 @@ import { api, ROLE_LABEL, tvLinkProps } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { Icon, Cross, useSocket } from './ui.jsx';
 import AlarmCenter from './AlarmCenter.jsx';
+import CallAlarm from './CallAlarm.jsx';
 
 // Navigation per role. Admin sees everything.
 const NAV = [
@@ -86,6 +87,7 @@ export default function Layout() {
         <main className="page"><Outlet context={{ counts }} /></main>
       </div>
       <AlarmCenter />
+      <CallAlarm />
     </div>
   );
 }

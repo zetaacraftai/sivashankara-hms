@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { api, inr, fmtDT, ROLE_LABEL } from '../api.js';
-import { useLoad, useAction, Seg, Field, Modal, Empty, Icon, DeptTag, Select } from '../components/ui.jsx';
+import { useLoad, useAction, Seg, Field, Modal, Empty, Icon, DeptTag, Select, FilterBar, rowMatches } from '../components/ui.jsx';
 
 function StaffForm({ s, depts, onClose, onSaved }) {
   const [f, setF] = useState(s || { role: 'doctor' });
@@ -39,7 +39,9 @@ function DataTables() {
   const [tables] = useLoad(() => api.get('/admin/tables'));
   const [sel, setSel] = useState('patients');
   const [page, setPage] = useState(0);
-  const [data] = useLoad(() => api.get(`/admin/tables/${sel}?limit=50&offset=${page * 50}`), [sel, page]);
+  const [q, setQ] = useState(''), [qq, setQq] = useState('');
+  useEffect(() => { const t = setTimeout(() => { setQq(q.trim()); setPage(0); }, 350); return () => clearTimeout(t); }, [q]);
+  const [data] = useLoad(() => api.get(`/admin/tables/${sel}?limit=50&offset=${page * 50}${qq ? `&q=${encodeURIComponent(qq)}` : ''}`), [sel, page, qq]);
   const show = (v) => v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
   return (
     <div className="split" style={{ gridTemplateColumns: 'minmax(220px, 260px) 1fr' }}>
@@ -50,7 +52,8 @@ function DataTables() {
             <span className="small" style={{ fontWeight: 600 }}>{t.name}</span><span className="num small muted">{t.rows}</span></button>))}
       </section>
       <section className="panel">
-        <div className="panel-h"><div><h2>{sel}</h2><span className="small muted">{data ? `${data.total} rows · newest first · live from the database` : ''}</span></div>
+        <div className="panel-b" style={{ paddingBottom: 0 }}><FilterBar q={q} onQ={setQ} placeholder={`Filter ${sel}: any value in any column`} /></div>
+        <div className="panel-h"><div><h2>{sel}</h2><span className="small muted">{data ? `${data.total} rows${qq ? ` matching “${qq}”` : ''} · newest first · live from the database` : ''}</span></div>
           {data && data.total > 50 && <div className="row"><button className="btn sm" disabled={!page} onClick={() => setPage(page - 1)}>Previous</button>
             <span className="small">{page * 50 + 1}–{Math.min(data.total, (page + 1) * 50)}</span>
             <button className="btn sm" disabled={(page + 1) * 50 >= data.total} onClick={() => setPage(page + 1)}>Next</button></div>}</div>
@@ -86,6 +89,10 @@ export default function Admin() {
   const [audit] = useLoad(() => (tab === 'audit' ? api.get('/admin/audit') : Promise.resolve(null)), [tab]);
   const [edit, setEdit] = useState(null);
   const [run] = useAction();
+  const [sq, setSq] = useState(''), [srole, setSrole] = useState('');
+  const staffList = (staff || []).filter((s) => (!srole || s.role === srole) && rowMatches(s, sq));
+  const [aq, setAq] = useState('');
+  const auditList = (audit || []).filter((a) => rowMatches(a, aq));
 
   const days = {};
   for (const r of rep?.footfall || []) { const d = (days[r.day] ||= { op: 0, ip: 0, er: 0, rev: 0 }); d.op += r.op; d.ip += r.ip; d.er += r.er; }
@@ -118,8 +125,11 @@ export default function Admin() {
 
       {tab === 'staff' && <div className="stack">
         <button className="btn primary" style={{ justifySelf: 'start' }} onClick={() => setEdit({})}><Icon name="plus" />Add staff</button>
+        <FilterBar q={sq} onQ={setSq} placeholder="Filter: name, mobile, email, department…" shown={staffList.length} total={staff?.length || 0}>
+          <Select style={{ width: 170 }} value={srole} onChange={(e) => setSrole(e.target.value)} aria-label="Role"><option value="">Every role</option>{Object.entries(ROLE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
+        </FilterBar>
         <div className="panel table-wrap"><table className="table"><thead><tr><th>Name</th><th>Role</th><th>Department</th><th>Login</th><th></th></tr></thead>
-          <tbody>{staff?.map((s) => <tr key={s.id} style={{ opacity: s.is_active ? 1 : .5 }}><td><b>{s.full_name}</b><div className="small muted">{s.designation}</div></td>
+          <tbody>{staffList.map((s) => <tr key={s.id} style={{ opacity: s.is_active ? 1 : .5 }}><td><b>{s.full_name}</b><div className="small muted">{s.designation}</div></td>
             <td>{ROLE_LABEL[s.role]}</td><td>{s.dept_code ? <DeptTag code={s.dept_code}>{s.dept_name}</DeptTag> : <span className="muted">All</span>}</td>
             <td className="small">{s.phone}<div className="muted">{s.email}</div></td>
             <td style={{ textAlign: 'right' }}><button className="btn sm" onClick={() => setEdit(s)}>Edit</button></td></tr>)}</tbody></table></div>
@@ -139,8 +149,9 @@ export default function Admin() {
           <tbody>{store?.tables?.map((t) => <tr key={t.table}><td>{t.table}</td><td className="num">{t.size}</td><td className="num">{t.approx_rows < 0 ? '—' : t.approx_rows}</td></tr>)}</tbody></table></div>
       </div>}
 
+      {tab === 'audit' && <FilterBar q={aq} onQ={setAq} placeholder="Filter: person, action, record…" shown={auditList.length} total={audit?.length || 0} />}
       {tab === 'audit' && <div className="panel table-wrap"><table className="table"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record</th></tr></thead>
-        <tbody>{audit?.map((a) => <tr key={a.id}><td className="small">{fmtDT(a.at)}</td><td>{a.full_name}</td><td>{a.action.replace('_', ' ')}</td><td className="small muted">{a.entity} #{a.entity_id}</td></tr>)}</tbody></table></div>}
+        <tbody>{auditList.map((a) => <tr key={a.id}><td className="small">{fmtDT(a.at)}</td><td>{a.full_name}</td><td>{a.action.replace('_', ' ')}</td><td className="small muted">{a.entity} #{a.entity_id}</td></tr>)}</tbody></table></div>}
 
       {edit && <StaffForm s={edit.id ? edit : null} depts={depts} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reloadS(); }} />}
     </div>

@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { db, tx, auth, bad, need, todayLocal, toPaise, toRupees, audit, config } from '../core.js';
 import { ready } from '../upgrade.js';
 import { nextUhid } from '../services/ids.js';
+import { doctorOf, encMine, assertEncounter } from '../services/scope.js';
 import { setStage, getEncounter, nextToken, createBill, addItem, addPayment, admit, ipBill } from '../services/flow.js';
 import { broadcastQueue, broadcastCounts, liveCounts, queueFor, emitTo } from '../realtime.js';
 import { sendWhatsApp } from '../services/whatsapp.js';
@@ -76,6 +77,8 @@ r.post('/emergency', auth('receptionist', 'doctor', 'nurse'), async (req, res) =
 
 // ---------- Live queue & counts ----------
 r.get('/queue', auth(), async (req, res) => {
+  const d = doctorOf(req);
+  if (d) return res.json(await queueFor(d.id));                  // a doctor only ever gets their own queue
   if (req.query.doctor_id) return res.json(await queueFor(req.query.doctor_id));
   const rows = await db.many(`SELECT q.*, s.full_name AS doctor FROM v_live_queue q JOIN staff s ON s.id=q.doctor_id
     WHERE ($1::smallint IS NULL OR q.dept_id=$1) ORDER BY q.doctor_id, (stage IN ('in_consult','in_revisit')) DESC, is_emergency DESC, queued_at`,
@@ -92,8 +95,9 @@ r.get('/opd/today', auth(), async (req, res) => {
       EXISTS (SELECT 1 FROM prescriptions rx WHERE rx.encounter_id=e.id) AS has_rx,
       (SELECT array_agg(rx.id ORDER BY rx.id) FROM prescriptions rx WHERE rx.encounter_id=e.id) AS rx_ids
     FROM encounters e JOIN patients p ON p.id=e.patient_id JOIN departments d ON d.id=e.dept_id LEFT JOIN staff s ON s.id=e.doctor_id
-    WHERE e.kind='OP' AND e.visit_date=$1 AND ($2::smallint IS NULL OR e.dept_id=$2) ORDER BY d.id, e.doctor_id, e.token_no NULLS LAST, e.opened_at`,
-    [todayLocal(), req.query.dept_id || null]).then(rows => rows.map(x => ({ ...x, due: toRupees(x.due) }))));
+    WHERE e.kind='OP' AND e.visit_date=$1 AND ($2::smallint IS NULL OR e.dept_id=$2) AND ($3::int IS NULL OR ${encMine('e', 3, 4)})
+    ORDER BY d.id, e.doctor_id, e.token_no NULLS LAST, e.opened_at`,
+    [todayLocal(), req.query.dept_id || null, doctorOf(req)?.id ?? null, doctorOf(req)?.dept ?? null]).then(rows => rows.map(x => ({ ...x, due: toRupees(x.due) }))));
 });
 
 // Doctor calls the next patient (or a specific one)
@@ -120,6 +124,7 @@ r.post('/queue/next', auth('doctor', 'receptionist'), async (req, res) => {
 r.post('/encounters/:id/call', auth('doctor', 'receptionist'), async (req, res) => {
   const enc = await tx(async (c) => {
     const e = await getEncounter(c, req.params.id, true);
+    assertEncounter(req, e);
     if (!['waiting', 'revisit_waiting'].includes(e.stage)) throw bad(e.stage === 'registered' ? 'Collect the consultation fee first' : 'This patient is not waiting');
     const busy = await roomBusy(c, e.doctor_id);
     if (busy) throw bad(`Token ${busy.token_no} (${busy.full_name}) is still with the doctor — finish that visit first`);
@@ -128,21 +133,46 @@ r.post('/encounters/:id/call', auth('doctor', 'receptionist'), async (req, res) 
   await afterCall(enc);
   res.json(enc);
 });
-async function afterCall(enc) {
-  const p = await db.one(`SELECT p.full_name,p.phone,p.preferred_lang,s.full_name AS doctor FROM patients p, staff s WHERE p.id=$1 AND s.id=$2`, [enc.patient_id, enc.doctor_id]);
-  sendWhatsApp(p.phone, 'your_turn', [p.full_name, enc.token_no, p.doctor], p.preferred_lang);
+async function afterCall(enc, { recall = false } = {}) {
+  const p = await db.one(`SELECT p.full_name,p.uhid,p.phone,p.preferred_lang,s.full_name AS doctor,d.code AS dept_code
+    FROM patients p, staff s, departments d WHERE p.id=$1 AND s.id=$2 AND d.id=$3`, [enc.patient_id, enc.doctor_id, enc.dept_id]);
+  if (!recall) sendWhatsApp(p.phone, 'your_turn', [p.full_name, enc.token_no, p.doctor], p.preferred_lang);
   emitTo('display', 'display:call', { token: enc.token_no, doctorId: enc.doctor_id, doctor: p.doctor });
+  // Ring the front desk and the department's nurses until someone sends the patient in
+  const call = { encounterId: Number(enc.id), token: enc.token_no, name: p.full_name, uhid: p.uhid, doctor: p.doctor,
+    doctorId: enc.doctor_id, deptCode: p.dept_code, recall, at: new Date().toISOString() };
+  emitTo('role:receptionist', 'patient:called', call);
+  emitTo(`dept:${enc.dept_id}`, 'patient:called', call);
+  emitTo(`patient:${enc.patient_id}`, 'portal:called', { encounterId: Number(enc.id), token: enc.token_no, doctor: p.doctor });
   await broadcastQueue(enc.doctor_id);
 }
+const callClosed = (encounterId, by) => emitTo('hospital', 'patient:call-closed', { encounterId: Number(encounterId), by });
+
+// Doctor rings again for the patient already called in
+r.post('/encounters/:id/recall', auth('doctor'), async (req, res) => {
+  const e = await getEncounter(undefined, req.params.id); assertEncounter(req, e);
+  if (!['in_consult', 'in_revisit'].includes(e.stage)) throw bad('This patient is not called in');
+  await afterCall(e, { recall: true });
+  res.json({ ok: true });
+});
+// Front desk / nurse confirms the patient went in: stops the alarm on every screen
+r.post('/encounters/:id/sent-in', auth('receptionist', 'nurse', 'doctor'), async (req, res) => {
+  const e = await getEncounter(undefined, req.params.id);
+  audit(req.user.sub, 'sent_in', 'encounter', e.id);
+  emitTo(`doctor:${e.doctor_id}`, 'alert', { level: 'info', text: `Token ${e.token_no} is on the way in`, encounterId: e.id });
+  callClosed(e.id, req.user.name);
+  res.json({ ok: true });
+});
 
 // Put back in queue / skip (patient not present)
 r.post('/encounters/:id/requeue', auth('doctor', 'receptionist'), async (req, res) => {
   const enc = await tx(async (c) => {
-    const e = await getEncounter(c, req.params.id, true);
+    const e = await getEncounter(c, req.params.id, true); assertEncounter(req, e);
     const back = e.stage === 'in_revisit' ? 'revisit_waiting' : 'waiting';
     return setStage(c, e, back, req.user.sub, 'Re-queued', { queued_at: new Date() });
   });
   await broadcastQueue(enc.doctor_id);
+  callClosed(enc.id);
   res.json(enc);
 });
 
@@ -177,6 +207,7 @@ r.post('/encounters/:id/consult', auth('doctor'), async (req, res) => {
   if (!['investigations', 'pharmacy', 'close', 'admit'].includes(decision)) throw bad('Unknown decision');
   const out = await tx(async (c) => {
     const e = await getEncounter(c, req.params.id, true);
+    assertEncounter(req, e);
     if (!['in_consult', 'in_revisit'].includes(e.stage)) throw bad('Call the patient in first');
     const noteType = e.stage === 'in_revisit' ? 'revisit' : 'consult';
     if (b.note) await insertNote(c, e, req.user.sub, noteType, b.note);
@@ -256,6 +287,7 @@ r.get('/encounters/:id', auth(), async (req, res) => {
       d.name AS dept,d.code AS dept_code,d.theme_color, s.full_name AS doctor
     FROM encounters e JOIN patients p ON p.id=e.patient_id JOIN departments d ON d.id=e.dept_id LEFT JOIN staff s ON s.id=e.doctor_id WHERE e.id=$1`, [id]);
   if (!e) throw bad('Visit not found');
+  assertEncounter(req, e);
   const [notes, orders, rx, procs, adm, bills, events] = await Promise.all([
     db.many(`SELECT n.*, s.full_name AS author FROM clinical_notes n JOIN staff s ON s.id=n.author_id WHERE encounter_id=$1 ORDER BY created_at`, [id]),
     db.many(`SELECT o.*, c.name, c.ref_range FROM investigation_orders o JOIN investigation_catalog c ON c.id=o.item_id WHERE encounter_id=$1 ORDER BY ordered_at`, [id]),
@@ -278,12 +310,14 @@ r.get('/encounters', auth(), async (req, res) => {
     LEFT JOIN admissions a ON a.encounter_id=e.id LEFT JOIN beds b ON b.id=a.bed_id LEFT JOIN wards w ON w.id=b.ward_id
     WHERE ($1::encounter_kind IS NULL OR e.kind=$1) AND ($2::boolean IS NOT TRUE OR e.closed_at IS NULL)
       AND ($3::smallint IS NULL OR e.dept_id=$3) AND ($4::encounter_stage IS NULL OR e.stage=$4) AND ($5::int IS NULL OR e.doctor_id=$5)
-    ORDER BY e.opened_at DESC LIMIT 300`, [kind || null, active === '1' || active === 'true', dept_id || null, stage || null, doctor_id || null]));
+      AND ($6::int IS NULL OR ${encMine('e', 6, 7)})
+    ORDER BY e.opened_at DESC LIMIT 300`, [kind || null, active === '1' || active === 'true', dept_id || null, stage || null, doctor_id || null,
+      doctorOf(req)?.id ?? null, doctorOf(req)?.dept ?? null]));
 });
 
 // Notes on any encounter (IP daily notes, nursing notes, vitals)
 r.post('/encounters/:id/notes', auth('doctor', 'nurse'), async (req, res) => {
-  const e = await getEncounter(undefined, req.params.id);
+  const e = await getEncounter(undefined, req.params.id); assertEncounter(req, e);
   const type = req.body.note_type || (req.user.role === 'nurse' ? 'nursing' : 'ip_daily');
   const n = await insertNote(undefined, e, req.user.sub, type, req.body);
   emitTo(`doctor:${e.doctor_id}`, 'encounter:note', { encounterId: e.id });
@@ -293,7 +327,7 @@ r.post('/encounters/:id/notes', auth('doctor', 'nurse'), async (req, res) => {
 // Extra investigations / prescription later in the stay (IP or OP)
 r.post('/encounters/:id/investigations', auth('doctor'), async (req, res) => {
   const orders = await tx(async (c) => {
-    const e = await getEncounter(c, req.params.id, true);
+    const e = await getEncounter(c, req.params.id, true); assertEncounter(req, e);
     return orderInvestigations(c, e, req.body.items || [], req.user.sub, req.body.phase || (e.kind === 'IP' ? 'pre_op' : 'primary'));
   });
   emitTo('role:lab_tech', 'worklist:changed', {}); emitTo('role:radiology_tech', 'worklist:changed', {});
@@ -303,6 +337,7 @@ r.post('/encounters/:id/prescriptions', auth('doctor'), async (req, res) => {
   if (!(req.body?.items || []).some(i => i.drug_text || i.medicine_id)) throw bad('Add at least one medicine');
   const rx = await tx(async (c) => {
     const e = await getEncounter(c, req.params.id);
+    assertEncounter(req, e);
     if (e.closed_at) throw bad('This visit is already closed');
     return insertPrescription(c, e, req.body, req.user.sub);
   });
@@ -324,6 +359,7 @@ r.get('/prescriptions/:id', auth(), async (req, res) => {
     LEFT JOIN admissions a ON a.encounter_id=e.id LEFT JOIN beds b ON b.id=a.bed_id LEFT JOIN wards w ON w.id=b.ward_id
     WHERE rx.id=$1`, [req.params.id]);
   if (!rx) throw bad('Prescription not found');
+  if (doctorOf(req) && Number(rx.prescribed_by) !== doctorOf(req).id) assertEncounter(req, await db.one('SELECT doctor_id, dept_id FROM encounters WHERE id=$1', [rx.encounter_id]));
   if (req.user.role === 'patient' && Number(req.user.sub) !== Number(rx.patient_id)) throw bad('Prescription not found');
   const [items, notes, orders] = await Promise.all([
     db.many('SELECT * FROM prescription_items WHERE prescription_id=$1 ORDER BY id', [rx.id]),

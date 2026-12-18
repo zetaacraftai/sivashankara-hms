@@ -508,3 +508,29 @@ h3 { font-size: 14.5px; }
 .call-next { display: grid; justify-items: end; gap: 4px; }
 .auto-next { display: flex; margin-top: 3px; font-size: 12.5px; color: var(--ink-2); }
 .dash-3 .panel { max-height: 440px; overflow: auto; }
+
+/* v4: call alarm, filters, arrivals, next-step buttons */
+.filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.filter-search { position: relative; flex: 1 1 260px; max-width: 460px; display: flex; align-items: center; }
+.filter-search > svg { position: absolute; left: 11px; width: 16px; height: 16px; color: var(--ink-3); pointer-events: none; }
+.filter-search .input { padding-left: 34px; padding-right: 36px; min-height: 36px; }
+.filter-search .btn { position: absolute; right: 4px; }
+.filter-count { margin-left: auto; }
+.is-new { animation: arrive 1.6s ease-out 2; }
+.qrow.is-new, .lrow.is-new, tr.is-new td { background: color-mix(in srgb, var(--ok-tint) 70%, #fff); }
+@keyframes arrive { 0% { box-shadow: inset 0 0 0 2px var(--ok); } 100% { box-shadow: inset 0 0 0 0 transparent; } }
+.new-tag { background: var(--ok); color: #fff; margin-left: 6px; font-size: 10.5px; padding: 1px 7px; }
+.btn.go { box-shadow: 0 0 0 4px var(--accent-tint), 0 1px 2px rgba(15,42,61,.12); animation: glow 2.4s ease-in-out 2; }
+.next-hint { color: var(--accent-deep); display: block; }
+.call-stack { position: fixed; top: 64px; right: 18px; z-index: 250; display: grid; gap: 10px; width: min(520px, calc(100vw - 36px)); }
+.call-card { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 18px; padding: 14px 16px; border: 2px solid var(--d); box-shadow: var(--shadow-pop); animation: pop .2s ease-out; }
+.call-ring { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--d); color: #fff; flex: none; }
+.call-ring svg { width: 22px; height: 22px; animation: ring 1s infinite; transform-origin: 50% 10%; }
+.call-head { color: var(--d-deep); font-weight: 700; }
+.call-name { font-family: var(--f-display); font-size: 17px; display: block; }
+.call-actions { display: grid; gap: 4px; justify-items: end; }
+.portal-call { position: fixed; inset: 0; z-index: 500; background: var(--d, var(--accent)); color: #fff; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; padding: 24px; animation: fade .2s; }
+.portal-call-n { font-family: var(--f-display); font-size: 120px; font-weight: 700; line-height: 1; }
+.portal-call h1 { font-size: 32px; } .portal-call p { font-size: 18px; opacity: .92; }
+.portal-call .btn { margin-top: 12px; color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .is-new, .btn.go, .call-ring svg { animation: none; } }

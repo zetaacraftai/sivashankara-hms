@@ -1,4 +1,5 @@
 // In-patient: beds, procedure registration → pre-op → procedure → post-op → discharge / refer
+import { doctorOf, encMine, assertEncounter } from '../services/scope.js';
 import { Router } from 'express';
 import { db, tx, auth, bad, notFound, need, toPaise, toRupees, audit } from '../core.js';
 import { setStage, getEncounter, admit, ipBill, addItem, postBedCharges } from '../services/flow.js';
@@ -9,6 +10,11 @@ const r = Router();
 
 r.get('/beds', auth(), async (req, res) => {
   const rows = await db.many(`SELECT * FROM v_bed_board WHERE ($1::smallint IS NULL OR dept_id=$1 OR dept_id IS NULL) ORDER BY ward, bed_no`, [req.query.dept_id || null]);
+  const d = doctorOf(req);
+  if (d && rows.some((b) => b.encounter_id)) {                     // a doctor sees names only on beds of their own patients
+    const mine = new Set((await db.many(`SELECT e.id FROM encounters e WHERE e.kind='IP' AND e.closed_at IS NULL AND ${encMine('e', 1, 2)}`, [d.id, d.dept])).map((x) => Number(x.id)));
+    for (const b of rows) if (b.encounter_id && !mine.has(Number(b.encounter_id))) { b.full_name = 'Occupied'; b.uhid = null; b.encounter_id = null; b.other_doctor = true; }
+  }
   res.json(rows);
 });
 r.get('/wards', auth(), async (_req, res) => res.json((await db.many('SELECT * FROM wards ORDER BY id')).map(w => ({ ...w, daily_rate: toRupees(w.daily_rate) }))));
@@ -34,7 +40,7 @@ r.post('/admissions', auth('receptionist', 'doctor'), async (req, res) => {
 // Assign / transfer bed
 r.post('/encounters/:id/bed', auth('nurse', 'receptionist', 'doctor'), async (req, res) => {
   await tx(async (c) => {
-    const e = await getEncounter(c, req.params.id, true);
+    const e = await getEncounter(c, req.params.id, true); assertEncounter(req, e);
     if (e.kind !== 'IP' || e.closed_at) throw bad('Not an active admission');
     const bed = await db.one('SELECT * FROM beds WHERE id=$1 FOR UPDATE', [req.body.bed_id], c);
     if (!bed || bed.status !== 'free') throw bad('Bed not free');
@@ -60,7 +66,7 @@ r.get('/catalog/procedures', auth(), async (req, res) => {
 r.post('/encounters/:id/procedures', auth('doctor'), async (req, res) => {
   const b = req.body || {};
   const out = await tx(async (c) => {
-    const e = await getEncounter(c, req.params.id, true);
+    const e = await getEncounter(c, req.params.id, true); assertEncounter(req, e);
     if (e.kind !== 'IP') throw bad('Procedures are registered on an admission');
     const cat = b.catalog_id ? await db.one('SELECT * FROM procedure_catalog WHERE id=$1', [b.catalog_id], c) : null;
     if (!cat && !b.name) throw bad('Choose a procedure');
@@ -105,11 +111,13 @@ r.patch('/procedures/:id', auth('doctor', 'nurse'), async (req, res) => {
   res.json(out);
 });
 
-r.get('/ot/schedule', auth(), async (_req, res) => {
+r.get('/ot/schedule', auth(), async (req, res) => {
+  const d = doctorOf(req);
   res.json(await db.many(`SELECT pr.*, p.uhid, p.full_name, s.full_name AS surgeon, d.code AS dept_code FROM procedures pr
     JOIN encounters e ON e.id=pr.encounter_id JOIN patients p ON p.id=e.patient_id JOIN departments d ON d.id=e.dept_id
     LEFT JOIN staff s ON s.id=pr.surgeon_id WHERE pr.status IN ('planned','pre_op','in_progress')
-    ORDER BY pr.scheduled_at NULLS LAST`));
+      AND ($1::int IS NULL OR ${encMine('e', 1, 2)} OR pr.surgeon_id=$1)
+    ORDER BY pr.scheduled_at NULLS LAST`, [d?.id ?? null, d?.dept ?? null]));
 });
 
 // Discharge preview (bill estimate including bed-days so far)

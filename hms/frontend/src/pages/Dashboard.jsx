@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useOutletContext, Link, useNavigate } from 'react-router-dom';
 import { api, deptCls, tvLinkProps, inr, today, fmtTime } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { useLoad, useSocket, useLive, Empty, DeptTag, StageTag, Icon } from '../components/ui.jsx';
+import { useLoad, useSocket, useLive, Empty, DeptTag, StageTag, Icon, FilterBar, rowMatches, useArrivals, NewTag } from '../components/ui.jsx';
 import { RxPrintModal } from '../components/RxPrint.jsx';
 import BillModal from '../components/BillModal.jsx';
 import { StorageBar } from './Admin.jsx';
@@ -26,6 +26,7 @@ function ReceptionToday() {
   useLive(() => { reloadDue(); reloadA(); reloadO(); }, ['appointment:new', 'billing:due']);
   const [printId, setPrintId] = useState(null);
   const attention = (opd || []).filter((r) => ['registered', 'revisit_waiting', 'pharmacy'].includes(r.stage));
+  const isNewA = useArrivals(attention, (r) => `${r.id}:${r.stage}`);
   const pendingAppts = (appts || []).filter((a) => ['requested', 'confirmed'].includes(a.status));
   const checkIn = (a) => nav(`/desk?phone=${a.phone}&appt=${a.id}&dept=${a.dept_id}${a.doctor_id ? `&doctor=${a.doctor_id}` : ''}`);
   const dueTotal = (due || []).reduce((s, b) => s + b.due, 0);
@@ -50,9 +51,9 @@ function ReceptionToday() {
       <section className="panel">
         <div className="panel-h"><h3>Needs the desk</h3><span className="small muted">{ips?.length ?? 0} in-patients</span></div>
         {!attention.length ? <Empty title="All clear" /> : attention.map((r) => (
-          <div key={r.id} className={`lrow ${deptCls(r.dept_code)}`}>
+          <div key={r.id} className={`lrow ${deptCls(r.dept_code)} ${isNewA(r) ? 'is-new' : ''}`}>
             <div className="token sm">{r.token_no}</div>
-            <div className="grow"><b>{r.full_name}</b><div className="small muted">{r.doctor} · since {fmtTime(r.opened_at)}</div></div>
+            <div className="grow"><b>{r.full_name}</b>{isNewA(r) && <NewTag />}<div className="small muted">{r.doctor} · since {fmtTime(r.opened_at)}</div></div>
             <StageTag stage={r.stage} />
             {r.rx_ids?.length > 0 && <button className="btn sm ghost" title="Print prescription" onClick={() => setPrintId(r.rx_ids[r.rx_ids.length - 1])}><Icon name="print" /></button>}
           </div>))}
@@ -77,8 +78,12 @@ function RoleToday({ user }) {
   const [rows, reload] = useLoad(() => (cfg ? cfg.load(user) : Promise.resolve(null)));
   const [printId, setPrintId] = useState(null);
   useLive(reload, ['queue:update', 'pharmacy:changed', 'worklist:changed']);
+  const [q, setQ] = useState('');
+  const keyOf = (r) => `${r.encounter_id || r.id}:${r.stage || r.status || ''}`;
+  const isNew = useArrivals(rows, keyOf);
   if (!cfg) return null;
-  const list = rows || [];
+  const all = rows || [];
+  const list = all.filter((r) => rowMatches(r, q));
   const row = (r) => {
     switch (user.role) {
       case 'doctor': return { key: r.encounter_id, token: r.token_no + (r.is_revisit ? 'R' : ''), name: r.full_name, sub: `${r.uhid} · ${r.gender} ${r.age ?? ''} · since ${fmtTime(r.queued_at)}`, tag: <StageTag stage={r.stage} />, now: ['in_consult', 'in_revisit'].includes(r.stage) };
@@ -92,10 +97,11 @@ function RoleToday({ user }) {
     <section className="panel role-today">
       <div className="panel-h"><div className="row"><h3>{cfg.title}</h3><span className="tab-n">{list.length}</span><span className="live-pill">Live</span></div><Link className="btn sm primary" to={cfg.link[0]}>{cfg.link[1]}</Link></div>
       {!list.length ? <Empty title="Nothing waiting">New patients appear here the moment they reach you.</Empty> : (
-        <div className="role-list">{list.map(row).map((x) => (
-          <div key={x.key} className={`qrow ${x.now ? 'is-now' : ''}`}>
+        <div className="role-list">{all.length > 5 && <div className="panel-b" style={{ padding: '8px 16px' }}><FilterBar q={q} onQ={setQ} shown={list.length} total={all.length} /></div>}
+          {list.map((r) => ({ ...row(r), fresh: isNew(r) })).map((x) => (
+          <div key={x.key} className={`qrow ${x.now ? 'is-now' : ''} ${x.fresh && !x.now ? 'is-new' : ''}`}>
             <div className="token sm">{x.token}</div>
-            <div className="grow"><b>{x.name}</b><div className="small muted">{x.sub}</div></div>
+            <div className="grow"><b>{x.name}</b>{x.fresh && <NewTag />}<div className="small muted">{x.sub}</div></div>
             {x.tag}
             {x.print && <button className="btn sm ghost" title="Print prescription" onClick={() => setPrintId(x.print)}><Icon name="print" /></button>}
           </div>))}</div>)}
@@ -161,7 +167,7 @@ export default function Dashboard() {
           <div className="panel-b small muted">{counts?.admitted_today ?? 0} admitted · {counts?.discharged_today ?? 0} discharged today</div>
         </section>
 
-        <section className="panel">
+        {user.role !== 'doctor' && <section className="panel">
           <div className="panel-h"><h3>Doctors' queues</h3><Link className="small" to="/display" {...tvLinkProps}>Open TV screen</Link></div>
           {!Object.keys(byDoc).length ? <Empty title="No one waiting right now">New OPD registrations appear here instantly.</Empty> : (
             <div>{Object.entries(byDoc).map(([id, d]) => {
@@ -178,7 +184,7 @@ export default function Dashboard() {
                 </div>);
             })}</div>
           )}
-        </section>
+        </section>}
       </div>
 
     </div>

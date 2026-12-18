@@ -1,4 +1,5 @@
 // Patient portal (Telugu default). WhatsApp OTP login; one phone = whole family.
+import { playSound } from '../components/AlarmCenter.jsx';
 import { useEffect, useState } from 'react';
 import { api, getSocket, closeSocket, inr, fmtDate, deptCls, today } from '../api.js';
 import { Cross, Journey, Field, useToast } from '../components/ui.jsx';
@@ -43,11 +44,30 @@ function Login({ t, onIn }) {
   );
 }
 
+// Full-screen "your turn" alarm on the patient's phone: rings and vibrates until they tap OK
+function PortalCall({ c, t, onOk }) {
+  useEffect(() => {
+    const ring = () => { playSound('alarm'); if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 500]); };
+    ring(); const id = setInterval(ring, 3500);
+    const stop = setTimeout(() => clearInterval(id), 120000);
+    return () => { clearInterval(id); clearTimeout(stop); };
+  }, [c.token]);
+  return (
+    <div className="portal-call" role="alertdialog" aria-live="assertive">
+      <div className="portal-call-n">{c.token}</div>
+      <h1>{t.yourTurn}</h1>
+      <p>{t.goInside} {c.doctor}</p>
+      <button className="btn lg" onClick={onOk}>{t.goingIn}</button>
+    </div>
+  );
+}
+
 function Home({ t, s }) {
   const [pid, setPid] = useState(s.pid);
   const [data, setData] = useState(null);
   const [depts, setDepts] = useState([]);
   const [b, setB] = useState({ date: today() });
+  const [called, setCalled] = useState(null);
   const toast = useToast();
   const fetchIt = () => api(`/me/${pid}/overview`, { token: s.token }).then(setData).catch((e) => toast(e.message, 'error'));
   useEffect(() => { fetchIt(); }, [pid]); // eslint-disable-line
@@ -55,7 +75,8 @@ function Home({ t, s }) {
     api.get('/public/departments').then(setDepts).catch(() => {});
     const sock = getSocket({ token: s.token });
     sock.on('portal:queue', fetchIt); sock.on('portal:report', fetchIt);
-    return () => { sock.off('portal:queue'); sock.off('portal:report'); };
+    sock.on('portal:called', (c) => { setCalled(c); fetchIt(); });
+    return () => { sock.off('portal:queue'); sock.off('portal:report'); sock.off('portal:called'); };
   }, [pid]); // eslint-disable-line
   const book = async (e) => {
     e.preventDefault();
@@ -63,6 +84,7 @@ function Home({ t, s }) {
   };
   if (!data) return null;
   const te = document.documentElement.lang === 'te';
+  if (called) return <PortalCall c={called} t={t} onOk={() => setCalled(null)} />;
   return (
     <div className="stack-l">
       {s.profiles.length > 1 && <div className="seg">{s.profiles.map((p) => <button key={p.id} className={pid === p.id ? 'on' : ''} onClick={() => setPid(p.id)}>{p.full_name}</button>)}</div>}

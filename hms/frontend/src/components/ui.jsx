@@ -281,3 +281,45 @@ export function ConfirmProvider({ children }) {
   );
 }
 export const useConfirm = () => useContext(ConfirmCtx);
+
+// ---------- Table filters ----------
+/** true when any value in the row (nested too) contains every word typed */
+export function rowMatches(row, q) {
+  if (!q) return true;
+  const hay = JSON.stringify(row).toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
+}
+/** Search box + optional filter controls + "showing N of M" for any list or table */
+export function FilterBar({ q, onQ, placeholder = 'Filter: name, ID, mobile, doctor…', shown, total, children }) {
+  return (
+    <div className="filter-bar">
+      <div className="filter-search"><Icon name="search" /><input className="input" value={q} onChange={(e) => onQ(e.target.value)} placeholder={placeholder} aria-label="Filter this list" />
+        {q && <button type="button" className="btn ghost sm" onClick={() => onQ('')} aria-label="Clear filter"><Icon name="x" /></button>}</div>
+      {children}
+      {total != null && <span className="small muted filter-count">{shown === total ? `${total} shown` : `${shown} of ${total} shown`}</span>}
+    </div>
+  );
+}
+
+// ---------- Arrivals: rows that just reached this screen are highlighted for 90 s ----------
+export function useArrivals(list, keyOf) {
+  const seen = useRef(null);
+  const [fresh, setFresh] = useState({});
+  useEffect(() => {
+    if (!list) return;
+    const keys = list.map(keyOf);
+    if (seen.current === null) { seen.current = new Set(keys); return; }
+    const added = keys.filter((k) => !seen.current.has(k));
+    keys.forEach((k) => seen.current.add(k));
+    if (added.length) { const until = Date.now() + 90000; setFresh((f) => ({ ...f, ...Object.fromEntries(added.map((k) => [k, until])) })); }
+  }, [list]); // eslint-disable-line
+  useEffect(() => {
+    const t = setInterval(() => setFresh((f) => {
+      const now = Date.now(), keep = Object.entries(f).filter(([, u]) => u > now);
+      return keep.length === Object.keys(f).length ? f : Object.fromEntries(keep);
+    }), 5000);
+    return () => clearInterval(t);
+  }, []);
+  return (row) => !!fresh[keyOf(row)];
+}
+export const NewTag = () => <span className="tag new-tag">New</span>;

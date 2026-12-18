@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ageOf, fmtTime, fmtDate, deptCls } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { useLoad, useSocket, useLive, useAction, useConfirm, Journey, Empty, Field, Modal, Tabs, Icon, Select } from '../components/ui.jsx';
+import { useLoad, useSocket, useLive, useAction, useConfirm, Journey, Empty, Field, Modal, Tabs, Icon, Select, FilterBar, rowMatches, useArrivals, NewTag } from '../components/ui.jsx';
 import { RxPrintModal } from '../components/RxPrint.jsx';
 import { Vitals, InvestigationPicker, RxEditor, Results } from '../components/Clinical.jsx';
 import PatientHistory from '../components/PatientHistory.jsx';
@@ -96,6 +96,8 @@ export default function DoctorQueue() {
   const current = (queue || []).find((r) => ['in_consult', 'in_revisit'].includes(r.stage));
   const waiting = (queue || []).filter((r) => r !== current);
   const revisits = waiting.filter((r) => r.is_revisit).length;
+  const [q, setQ] = useState('');
+  const isNew = useArrivals(queue, (r) => `${r.encounter_id}:${r.is_revisit ? 'R' : 'W'}`);
 
   const loadEnc = (id) => api.get(`/encounters/${id}`).then((e) => { setEnc(e); return e; });
   useEffect(() => {
@@ -133,6 +135,8 @@ export default function DoctorQueue() {
     setTab('consult'); setTimeout(() => rxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
   const isRevisit = enc?.stage === 'in_revisit';
+  // the button for the obvious next step is highlighted: tests chosen → tests; medicines → pharmacy; neither → home
+  const next = tests.length ? 'tests' : (rxReady || savedOpen.length) ? 'pharmacy' : 'home';
   const pastRx = hist?.prescriptions?.length || 0;
 
   return (
@@ -149,11 +153,13 @@ export default function DoctorQueue() {
         <section className="panel sticky-col">
           <div className="panel-h"><h3>Patients by token</h3><span className="live-pill">Live</span></div>
           {!queue?.length ? <Empty title="Queue is empty">New patients appear here the moment reception issues a token.</Empty> : (
-            <div className="qlist">{[...(queue || [])].sort((a, b) => (b === current) - (a === current) || a.token_no - b.token_no).map((r) => (
-              <div key={r.encounter_id} className={`qrow ${r === current ? 'is-now' : ''}`}>
+            <div className="qlist">
+              {queue.length > 5 && <div className="panel-b" style={{ padding: '8px 12px' }}><FilterBar q={q} onQ={setQ} placeholder="Filter: name, ID, token" /></div>}
+              {[...(queue || [])].filter((r) => rowMatches(r, q)).sort((a, b) => (b === current) - (a === current) || a.token_no - b.token_no).map((r) => (
+              <div key={r.encounter_id} className={`qrow ${r === current ? 'is-now' : ''} ${isNew(r) && r !== current ? 'is-new' : ''}`}>
                 <div className="token">{r.token_no}{r.is_revisit ? <small>R</small> : null}</div>
                 <div className="grow"><b>{r.full_name}</b><div className="small muted">{r.gender} {r.age ?? ''} · {r.uhid} · {fmtTime(r.queued_at)}</div></div>
-                {r === current ? <span className="tag ok">In room</span> : r.is_revisit ? <span className="tag accent">Reports ready</span> : null}
+                {r === current ? <span className="tag ok">In room</span> : r.is_revisit ? <span className="tag accent">Reports ready</span> : null}{isNew(r) && r !== current && <NewTag />}
                 {r !== current && !current && <button className="btn sm" onClick={() => callThis(r.encounter_id)}>Call</button>}
               </div>))}</div>
           )}
@@ -171,6 +177,7 @@ export default function DoctorQueue() {
                 </div>
                 <div className="pc-actions">
                   <button className="btn sm rx-cta" onClick={() => { setTab('consult'); rxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}><Icon name="rx" />Write prescription</button>
+                  <button className="btn sm" onClick={() => run(() => api.post(`/encounters/${enc.id}/recall`), `Ringing the front desk again for token ${enc.token_no}`)}><Icon name="bell" />Ring again</button>
                   <button className="btn sm ghost" onClick={() => run(() => api.post(`/encounters/${enc.id}/requeue`), 'Sent back to waiting').then(() => { setEnc(null); reload(); })}>Not present — requeue</button>
                 </div>
                 <div className="pc-journey"><Journey kind="OP" stage={enc.stage} dept={enc.dept_code} /></div>
@@ -210,12 +217,12 @@ export default function DoctorQueue() {
                 </div>
 
                 <div className="finish-bar">
-                  <span className="small muted grow">Finish this visit{savedOpen.length ? ' · prescription is waiting at the pharmacy' : ''}
+                  <span className="small muted grow"><b className="next-hint">Next: {next === 'tests' ? 'send for tests' : next === 'pharmacy' ? 'send to pharmacy' : 'finish the visit'}</b>{savedOpen.length ? ' · prescription is waiting at the pharmacy' : ''}
                     <label className="check auto-next"><input type="checkbox" checked={autoNext} onChange={(e) => toggleAuto(e.target.checked)} />Call the next patient when I finish</label></span>
-                  <button className="btn" disabled={busy || !tests.length} onClick={() => finish('investigations')}><Icon name="flask" />Send for tests</button>
-                  <button className="btn" disabled={busy || (!rxReady && !savedOpen.length) || tests.length > 0} onClick={() => finish('pharmacy')}><Icon name="pill" />Send to pharmacy</button>
-                  <button className="btn" disabled={busy || tests.length > 0} onClick={() => finish('close')}><Icon name="check" />Done — home</button>
-                  <button className="btn primary" disabled={busy} onClick={() => setAdmit(true)}><Icon name="bed" />Admit</button>
+                  <button className={`btn ${next === 'tests' ? 'primary go' : ''}`} disabled={busy || !tests.length} onClick={() => finish('investigations')}><Icon name="flask" />Send for tests{tests.length ? ` (${tests.length})` : ''}</button>
+                  <button className={`btn ${next === 'pharmacy' ? 'primary go' : ''}`} disabled={busy || (!rxReady && !savedOpen.length) || tests.length > 0} onClick={() => finish('pharmacy')}><Icon name="pill" />Send to pharmacy</button>
+                  <button className={`btn ${next === 'home' ? 'primary go' : ''}`} disabled={busy || tests.length > 0} onClick={() => finish('close')}><Icon name="check" />Done — home</button>
+                  <button className="btn" disabled={busy} onClick={() => setAdmit(true)}><Icon name="bed" />Admit</button>
                 </div>
               </>}
             </div>

@@ -1,6 +1,7 @@
 // Investigations (Lab / USG / X-ray / CT / MRI) and Pharmacy (OPD + IPD)
 import { Router } from 'express';
 import express from 'express';
+import { doctorOf, encMine } from '../services/scope.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { db, tx, auth, bad, notFound, toPaise, toRupees, audit } from '../core.js';
@@ -29,14 +30,16 @@ r.get('/investigations/worklist', auth('lab_tech', 'radiology_tech', 'doctor', '
     FROM investigation_orders o JOIN investigation_catalog c ON c.id=o.item_id JOIN patients p ON p.id=o.patient_id
     JOIN encounters e ON e.id=o.encounter_id JOIN departments d ON d.id=e.dept_id JOIN staff s ON s.id=o.ordered_by
     WHERE o.status IN ('ordered','billed','sample_collected','in_progress') AND (o.status<>'ordered' OR o.ordered_at > now() - interval '1 day') AND ($1::inv_category[] IS NULL OR o.category = ANY($1))
-    ORDER BY (o.status='ordered'), o.is_urgent DESC, (e.kind='IP') DESC, o.ordered_at`, [cats]);
+      AND ($2::int IS NULL OR ${encMine('e', 2, 3)})
+    ORDER BY (o.status='ordered'), o.is_urgent DESC, (e.kind='IP') DESC, o.ordered_at`, [cats, doctorOf(req)?.id ?? null, doctorOf(req)?.dept ?? null]);
   res.json(rows);
 });
 
 r.get('/investigations/reported', auth('lab_tech', 'radiology_tech', 'doctor'), async (req, res) => {
   res.json(await db.many(`SELECT o.id,o.category,o.reported_at,o.result_text,c.name,p.uhid,p.full_name FROM investigation_orders o
-    JOIN investigation_catalog c ON c.id=o.item_id JOIN patients p ON p.id=o.patient_id
-    WHERE o.status='reported' AND o.reported_at > now() - interval '24 hours' ORDER BY o.reported_at DESC LIMIT 100`));
+    JOIN investigation_catalog c ON c.id=o.item_id JOIN patients p ON p.id=o.patient_id JOIN encounters e ON e.id=o.encounter_id
+    WHERE o.status='reported' AND o.reported_at > now() - interval '24 hours' AND ($1::int IS NULL OR ${encMine('e', 1, 2)})
+    ORDER BY o.reported_at DESC LIMIT 100`, [doctorOf(req)?.id ?? null, doctorOf(req)?.dept ?? null]));
 });
 
 r.post('/investigations/:id/status', auth('lab_tech', 'radiology_tech'), async (req, res) => {

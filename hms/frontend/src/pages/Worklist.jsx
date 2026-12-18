@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { api, fmtTime, ageOf, deptCls, session } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { useLoad, useSocket, useAction, Modal, Field, Empty, Tabs, DeptTag, useLive } from '../components/ui.jsx';
+import { useLoad, useSocket, useAction, Modal, Field, Empty, Tabs, DeptTag, useLive, FilterBar, rowMatches, useArrivals, NewTag } from '../components/ui.jsx';
 import { playSound } from '../components/AlarmCenter.jsx';
 
 const IMG = 'usg,xray,ct,mri,ecg';
@@ -46,6 +46,9 @@ export default function Worklist() {
   const [run] = useAction();
   useSocket('worklist:changed', () => { reload(); });
   useLive(reload);
+  const [q, setQ] = useState('');
+  const isNew = useArrivals(rows, (o) => `${o.id}:${o.status === 'ordered' ? 'o' : 'b'}`);
+  const list = (rows || []).filter((o) => rowMatches(o, q));
   const status = (o, s) => run(() => api.post(`/investigations/${o.id}/status`, { status: s })).then(reload);
   return (
     <div>
@@ -53,12 +56,13 @@ export default function Worklist() {
         <div><h1>{cat === 'lab' ? 'Laboratory' : 'Imaging'} worklist</h1><p>Tests appear as soon as the doctor orders them. OPD tests can start once the bill is paid.</p></div>
         <Tabs value={cat} onChange={setCat} options={[['lab', 'Lab'], [IMG, 'All imaging'], ['usg', 'USG'], ['xray', 'X-ray'], ['ct', 'CT'], ['mri', 'MRI']]} />
       </div>
-      <div className="panel table-wrap">{!rows?.length ? <Empty title="Worklist is clear">New orders appear here instantly.</Empty> : (
+      <FilterBar q={q} onQ={setQ} placeholder="Filter: patient, ID, test, doctor…" shown={list.length} total={rows?.length || 0} />
+      <div className="panel table-wrap">{!list.length ? <Empty title="Worklist is clear">New orders appear here instantly.</Empty> : (
         <table className="table"><thead><tr><th>Ordered</th><th>Patient</th><th>Test</th><th className="hide-sm">From</th><th>Status</th><th></th></tr></thead>
-          <tbody>{rows.map((o) => (
-            <tr key={o.id} className={`${deptCls(o.dept_code)} dept-edge`}>
+          <tbody>{list.map((o) => (
+            <tr key={o.id} className={`${deptCls(o.dept_code)} dept-edge ${isNew(o) ? 'is-new' : ''}`}>
               <td>{fmtTime(o.ordered_at)}{o.is_urgent && <div><span className="tag danger">Urgent</span></div>}</td>
-              <td><b>{o.full_name}</b><div className="small muted">{o.uhid} · {o.gender} {ageOf(o.dob)} y</div></td>
+              <td><b>{o.full_name}</b>{isNew(o) && <NewTag />}<div className="small muted">{o.uhid} · {o.gender} {ageOf(o.dob)} y</div></td>
               <td><b>{o.name}</b>{o.phase === 'pre_op' && <div><span className="tag warn">Pre-op</span></div>}{o.clinical_note && <div className="small muted">{o.clinical_note}</div>}</td>
               <td className="hide-sm">{o.ordered_by_name}<div className="row"><DeptTag code={o.dept_code} />{o.kind === 'IP' && <span className="tag">IP</span>}</div></td>
               <td>{o.status === 'ordered' ? <span className="tag warn">Awaiting payment</span> : <span className="tag accent">{o.status.replace('_', ' ')}</span>}</td>

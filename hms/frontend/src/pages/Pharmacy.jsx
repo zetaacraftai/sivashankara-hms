@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, inr, fmtTime, ageOf } from '../api.js';
-import { useLoad, useSocket, useAction, Empty, Seg, Tabs, Modal, Field, Icon, useLive } from '../components/ui.jsx';
+import { useLoad, useSocket, useAction, Empty, Seg, Tabs, Modal, Field, Icon, useLive, FilterBar, rowMatches, useArrivals, NewTag } from '../components/ui.jsx';
 import { RxPrintModal } from '../components/RxPrint.jsx';
 import { playSound } from '../components/AlarmCenter.jsx';
 
@@ -45,20 +45,24 @@ export default function Pharmacy() {
   useLive(() => { reload(); reloadA(); });
   const now = (rows || []).filter((r) => r.kind === 'IP' || r.stage === 'pharmacy');
   const later = (rows || []).filter((r) => !(r.kind === 'IP' || r.stage === 'pharmacy'));
-  const list = tab === 'now' ? now : later;
+  const [q, setQ] = useState('');
+  const isNew = useArrivals(rows, (r) => `${r.id}:${r.stage}`);
+  const base = tab === 'now' ? now : later;
+  const list = base.filter((r) => rowMatches(r, q));
   return (
     <div>
       <div className="page-head">
         <div><h1>Pharmacy</h1><p>Every saved prescription appears here the moment the doctor saves it</p></div>
       </div>
       <Tabs value={tab} onChange={setTab} options={[['now', 'Ready to dispense', now.length], ['later', 'Coming later', later.length], ['stock', 'Stock alerts', (alerts?.low.length || 0) + (alerts?.expiring.length || 0)]]} />
+      {tab !== 'stock' && <div style={{ marginTop: 12 }}><FilterBar q={q} onQ={setQ} placeholder="Filter: patient, ID, doctor, medicine…" shown={list.length} total={base.length} /></div>}
       {tab !== 'stock' ? (
-        <div className="panel table-wrap" style={{ marginTop: 12 }}>{!list.length ? <Empty title={tab === 'now' ? 'Nothing to dispense right now' : 'No prescriptions waiting'}>{tab === 'now' ? 'Patients sent to the pharmacy appear here instantly.' : 'Prescriptions for patients still with the doctor or at tests are listed here.'}</Empty> : (
+        <div className="panel table-wrap">{!list.length ? <Empty title={tab === 'now' ? 'Nothing to dispense right now' : 'No prescriptions waiting'}>{tab === 'now' ? 'Patients sent to the pharmacy appear here instantly.' : 'Prescriptions for patients still with the doctor or at tests are listed here.'}</Empty> : (
           <table className="table"><thead><tr><th>Token</th><th>Patient</th><th>Doctor</th><th>Medicines</th><th>Status</th><th></th></tr></thead>
             <tbody>{list.map((r) => { const [k, l] = WHERE(r); return (
-              <tr key={r.id}>
+              <tr key={r.id} className={isNew(r) ? 'is-new' : ''}>
                 <td><span className="token sm">{r.kind === 'IP' ? 'IP' : r.token_no ?? '—'}</span></td>
-                <td><b>{r.full_name}</b><div className="small muted">{r.uhid} · {r.gender} {ageOf(r.dob) ?? ''} · {fmtTime(r.created_at)}</div>{r.allergies && <span className="tag danger">Allergy: {r.allergies}</span>}</td>
+                <td><b>{r.full_name}</b>{isNew(r) && <NewTag />}<div className="small muted">{r.uhid} · {r.gender} {ageOf(r.dob) ?? ''} · {fmtTime(r.created_at)}</div>{r.allergies && <span className="tag danger">Allergy: {r.allergies}</span>}</td>
                 <td className="small">{r.doctor}</td>
                 <td className="small">{r.items.map((i) => <div key={i.id}>{i.drug} <span className="muted">{i.frequency} × {i.days}d</span></div>)}</td>
                 <td><span className={`tag ${k}`}>{l}</span></td>

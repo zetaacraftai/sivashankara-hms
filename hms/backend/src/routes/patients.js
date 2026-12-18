@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { db, tx, auth, bad, notFound, need, audit, toRupees } from '../core.js';
 import { ready } from '../upgrade.js';
 import { nextUhid, UHID_RE } from '../services/ids.js';
+import { doctorOf, patientMine, assertPatient } from '../services/scope.js';
 
 const r = Router();
 const COLS = 'id,uhid,full_name,gender,dob,phone,alt_phone,email,address,city,blood_group,allergies,preferred_lang,reg_dept_id,created_at';
@@ -35,9 +36,11 @@ async function insertPatient(c, b, staffId) {
 r.get('/', auth(), async (req, res) => {
   const q = String(req.query.q || '').trim();
   if (q.length < 2) return res.json([]);
-  const rows = await db.many(`SELECT ${COLS} FROM patients
-    WHERE uhid ILIKE $1 || '%' OR phone LIKE $1 || '%' OR lower(full_name) LIKE lower($1) || '%'
-    ORDER BY created_at DESC LIMIT 20`, [q]);
+  const d = doctorOf(req);
+  const rows = await db.many(`SELECT ${COLS} FROM patients p
+    WHERE (uhid ILIKE $1 || '%' OR phone LIKE $1 || '%' OR lower(full_name) LIKE lower($1) || '%')
+      ${d ? `AND ${patientMine('p', 2, 3)}` : ''}
+    ORDER BY created_at DESC LIMIT 20`, d ? [q, d.id, d.dept] : [q]);
   res.json(rows);
 });
 
@@ -64,7 +67,11 @@ r.post('/', auth('receptionist', 'doctor', 'nurse'), async (req, res) => {
   res.status(201).json(out);
 });
 
-r.get('/:key', auth(), async (req, res) => res.json(await findPatient(req.params.key)));
+r.get('/:key', auth(), async (req, res) => {
+  const p = await findPatient(req.params.key);
+  await assertPatient(req, p.id);
+  res.json(p);
+});
 
 r.patch('/:id', auth('receptionist', 'doctor', 'nurse'), async (req, res) => {
   const allowed = ['full_name', 'dob', 'phone', 'alt_phone', 'email', 'address', 'city', 'blood_group', 'allergies', 'preferred_lang'];
@@ -125,6 +132,7 @@ export async function patientHistory(patient) {
 
 r.get('/:key/history', auth('doctor', 'nurse', 'receptionist', 'billing', 'lab_tech', 'radiology_tech', 'pharmacist'), async (req, res) => {
   const p = await findPatient(req.params.key);
+  await assertPatient(req, p.id);
   audit(req.user.sub, 'view_history', 'patient', p.id);
   res.json(await patientHistory(p));
 });

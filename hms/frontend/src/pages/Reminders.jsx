@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, fmtDT, today } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { useLoad, useAction, useConfirm, Field, Seg, Empty, Icon, Modal, Select } from '../components/ui.jsx';
+import { useLoad, useAction, useConfirm, Field, Seg, Empty, Icon, Modal, Select, FilterBar, rowMatches } from '../components/ui.jsx';
 import { playSound } from '../components/AlarmCenter.jsx';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -88,6 +88,8 @@ export default function Reminders() {
   const [rows, reload] = useLoad(() => api.get('/reminders'));
   const [edit, setEdit] = useState(false);
   const [run] = useAction();
+  const [q, setQ] = useState('');
+  const list = (rows || []).filter((r) => rowMatches(r, q));
   const act = (r, what) => run(() => (what === 'delete' ? api.del(`/reminders/${r.id}`) : api.post(`/reminders/${r.id}/${what}`)), { pause: 'Paused', resume: 'Resumed', delete: 'Deleted' }[what]).then(reload);
   return (
     <div>
@@ -95,9 +97,10 @@ export default function Reminders() {
         <div><h1>Reminders & alarms</h1><p>Ring with sound and vibration on every device of the people you choose. Snooze from 15 minutes to tomorrow, or any time.</p></div>
         <button className="btn primary" onClick={() => setEdit(true)}><Icon name="plus" />New reminder</button>
       </div>
-      <div className="panel table-wrap">{!rows?.length ? <Empty title="No reminders yet">Set ward rounds, medicine times, embryo checks or LN2 top-ups.</Empty> : (
+      <FilterBar q={q} onQ={setQ} placeholder="Filter: title, message, person, department…" shown={list.length} total={rows?.length || 0} />
+      <div className="panel table-wrap">{!list.length ? <Empty title="No reminders here">Set ward rounds, medicine times, embryo checks or LN2 top-ups.</Empty> : (
         <table className="table"><thead><tr><th>Reminder</th><th>Schedule</th><th>For</th><th>Next</th><th></th></tr></thead>
-          <tbody>{rows.map((r) => (
+          <tbody>{list.map((r) => (
             <tr key={r.id} style={{ opacity: r.is_paused ? .55 : 1 }}>
               <td><b>{r.title}</b>{r.message && <div className="small muted">{r.message}</div>}<div className="row small" style={{ gap: 6, marginTop: 4 }}>
                 <span className="tag">{r.sound}</span>{r.vibrate && <span className="tag">vibrate</span>}{r.whatsapp && <span className="tag ok">WhatsApp</span>}{r.priority > 1 && <span className="tag danger">until answered</span>}</div></td>

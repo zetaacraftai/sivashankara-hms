@@ -134,8 +134,10 @@ r.get('/tables/:name', admin, async (req, res) => {
     .filter((c) => !HIDDEN_COLS.includes(c.column_name));
   const limit = Math.min(Number(req.query.limit) || 100, 500), offset = Number(req.query.offset) || 0;
   const first = cols[0].column_name;
-  const rows = await db.many(`SELECT ${cols.map((c) => `"${c.column_name}"`).join(',')} FROM "${name}" ORDER BY "${first}" DESC LIMIT ${limit} OFFSET ${offset}`);
-  const total = (await db.one(`SELECT count(*) AS n FROM "${name}"`)).n;
+  const q = String(req.query.q || '').trim() || null;            // filter: matches any column's text
+  const where = `WHERE ($1::text IS NULL OR t::text ILIKE '%' || $1 || '%')`;
+  const rows = await db.many(`SELECT ${cols.map((c) => `t."${c.column_name}"`).join(',')} FROM "${name}" t ${where} ORDER BY t."${first}" DESC LIMIT ${limit} OFFSET ${offset}`, [q]);
+  const total = (await db.one(`SELECT count(*) AS n FROM "${name}" t ${where}`, [q])).n;
   res.json({ name, columns: cols, rows, total, limit, offset });
 });
 

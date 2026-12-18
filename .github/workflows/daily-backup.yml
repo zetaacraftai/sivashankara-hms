@@ -6,6 +6,9 @@
 #   New repository secret  DATABASE_URL     = the same Supabase Session pooler line you gave Render
 #   New repository secret  BACKUP_PASSWORD  = a long password you will keep safe (needed to restore!)
 # Backups appear under Actions → Daily database backup → a run → Artifacts (kept 30 days).
+# Optional — also EMAIL each backup to Gmail: add three more secrets
+#   MAIL_USERNAME = the Gmail address that sends it, MAIL_APP_PASSWORD = a Gmail "App password"
+#   (Google Account → Security → 2-Step Verification on → App passwords), MAIL_TO = who receives it.
 # How to restore: docs/BACKUPS.md
 name: Daily database backup
 on:
@@ -37,6 +40,22 @@ jobs:
           gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSWORD" \
               --symmetric --cipher-algo AES256 -o "hms-$(date -u +%F).dump.gpg" hms.dump
           rm hms.dump
+      - name: Email the backup (only if the MAIL_* secrets are set)
+        if: ${{ env.MAIL_USERNAME != '' }}
+        env:
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_APP_PASSWORD }}
+          subject: Shivashankara HMS backup ${{ github.run_number }}
+          to: ${{ secrets.MAIL_TO }}
+          from: Shivashankara HMS <${{ secrets.MAIL_USERNAME }}>
+          body: Nightly encrypted database backup attached. Open it only with the BACKUP_PASSWORD (see docs/BACKUPS.md in the repository).
+          attachments: hms-*.dump.gpg
       - name: Keep for 30 days
         uses: actions/upload-artifact@v4
         with:

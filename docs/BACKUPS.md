@@ -13,6 +13,16 @@ Set it up once: GitHub repo → **Settings → Secrets and variables → Actions
 
 Test it: **Actions → Daily database backup → Run workflow**. A green ✓ and an artifact named `hms-backup-…` means it works.
 
+## Also receive each backup by Gmail (optional)
+Add three more secrets in the same place:
+* `MAIL_USERNAME` — the Gmail address that sends the backup
+* `MAIL_APP_PASSWORD` — a Gmail **App password** (Google Account → Security → turn on 2-Step Verification →
+  App passwords → create one named "HMS backup"). Not your normal Gmail password.
+* `MAIL_TO` — the address that receives it (can be the same Gmail)
+
+Each night's encrypted file then also arrives as an email attachment, which you keep as long as you like.
+Gmail attachments are limited to 25 MB; the backup is far smaller for a long time (about 75 KB for 50 patients).
+
 ## Restoring (only if data was lost)
 You need: the downloaded artifact (a `.zip` containing `hms-YYYY-MM-DD.dump.gpg`), your `BACKUP_PASSWORD`,
 and a computer with Docker Desktop. In a terminal, in the folder with the file:

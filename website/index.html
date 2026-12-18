@@ -540,13 +540,16 @@ window.SSH_I18N = {
     } catch (e) { /* HMS not connected — strip stays hidden */ }
   }
 
-  const OFFLINE = !API && location.protocol === 'file:';   // opened from disk with no HMS address: show static content
+  // No HMS reachable (opened from disk, a preview, or a host without the backend): show static content
+  let OFFLINE = !API && location.protocol === 'file:';
   async function boot() {
     if (OFFLINE) { applyLang(); return; }
     try {
       const [d, docs] = await Promise.all([fetch(`${API}/api/public/departments`), fetch(`${API}/api/public/doctors`)]);
-      if (d.ok && docs.ok) { depts = await d.json(); doctors = await docs.json(); }
-    } catch (e) { /* standalone mode */ }
+      const ct = d.headers.get('content-type') || '';
+      if (d.ok && docs.ok && ct.includes('json')) { depts = await d.json(); doctors = await docs.json(); }
+      else OFFLINE = true;
+    } catch (e) { OFFLINE = true; /* standalone mode */ }
     applyLang(); live(); setInterval(live, 30000);
   }
   boot();

@@ -14,7 +14,7 @@ Open **https://shivashankara-hms.onrender.com** in Chrome or Edge on any compute
 4. Your **Overview** opens with your own list of patients. The menu on the left shows only the screens your role uses.
 5. To finish, press **Sign out** at the bottom left.
 
-The bar at the top counts, live, today’s OPD visits, patients waiting, patients with doctors, at tests, admitted, free beds and emergencies.
+The bar at the top counts, live, today’s OPD visits, patients waiting, patients with doctors, at tests, admitted, free beds and emergencies. Click any number, on the top bar or on the Overview, to open the list behind it, for example the waiting patients or the free beds. Switching a tab clears that screen’s search box, and signing out clears everything.
 
 For a doctor or nurse, the left menu takes their department’s colour: sky blue for Orthopaedics, pink for IVF & Fertility and lilac for Paediatrics. Other staff see navy.
 
@@ -66,6 +66,43 @@ Each role sees only the screens it needs, and doctors see only their own patient
 | Staff, prices, data tables, storage | — | — | — | — | — | — | ✓ |
 
 “Own patients” means patients whose visit or admission is with that doctor, or new to the doctor’s department with no doctor yet. The Ortho doctor cannot open an IVF patient, and the IVF doctor cannot open an Ortho patient. On the bed board, a doctor sees other doctors’ beds only as “Occupied”.
+
+## How a patient moves from one stage to the next
+
+A patient’s stage changes only when someone presses a button for the step they finished; every screen updates within a second. Nobody sets a stage by hand.
+
+### OPD visit
+
+| From | To | Who presses what |
+| --- | --- | --- |
+| — | Fee pending | Reception issues a token with **Collect later** |
+| Fee pending | Waiting | Reception collects the consultation fee |
+| — | Waiting | Reception issues a token with the fee paid |
+| Waiting | With doctor | Doctor: **Call next patient** or **Call**; or reception: **Send in** |
+| With doctor | Waiting | Doctor: **Not present — requeue** |
+| With doctor | At tests | Doctor: **Send for tests** |
+| At tests | Revisit waiting | Lab or radiology enters the last result; or reception: **Back with reports** |
+| Revisit waiting | Revisit with doctor | Doctor calls the patient back in |
+| With doctor / revisit | Pharmacy | Doctor: **Send to pharmacy** (or **Done — out** while a prescription is waiting) |
+| With doctor / revisit | Out (done) | Doctor: **Done — out** with no prescription waiting |
+| Pharmacy | Out (done) | Pharmacist: **Dispense** and take payment |
+| With doctor / revisit | Admitted | Doctor: **Admit** |
+| Any open stage | Cancelled | Reception: cancel the visit |
+
+### Admission
+
+| From | To | Who presses what |
+| --- | --- | --- |
+| — | Admitted | Doctor: **Admit** from a consultation; reception: **Emergency** or a direct admission |
+| Admitted | Procedure planned | Doctor registers a procedure |
+| Procedure planned | Pre-op | Doctor or nurse: **Finish procedure registration → start pre-op** |
+| Pre-op | Pre-op completed | Nurse or doctor: **Pre-op completed** (doctor’s screen rings 15 seconds) |
+| Pre-op completed | In theatre | Doctor: **Pre-op done → start procedure** |
+| In theatre | Post-op | Doctor: **Procedure finished → post-op** |
+| Post-op or admitted | Discharging | Doctor: **Post-op care finished → start discharge** |
+| Discharging | Discharged or Referred | Doctor: **Discharge** (out to home) or **Refer to higher centre** |
+
+On an admitted patient’s screen, the coloured bar under the journey always shows the current stage and the one button that finishes it.
 
 ## Reception
 
@@ -138,7 +175,7 @@ The bar at the bottom lights up the obvious next step:
 | --- | --- | --- |
 | **Send for tests** | Tests are ticked | Patient goes to billing and lab; comes back to you as a revisit when reports are in |
 | **Send to pharmacy** | Medicines written or saved | Patient goes to the pharmacy, then home |
-| **Done — home** | Nothing else needed | Visit closes (if a prescription is waiting, the patient goes to the pharmacy first) |
+| **Done — out** | Nothing else needed | Visit closes (if a prescription is waiting, the patient goes to the pharmacy first) |
 | **Admit** | Patient needs a bed | Choose ward and bed; the admission starts |
 
 Tick **Call the next patient when I finish** to call the next token automatically.

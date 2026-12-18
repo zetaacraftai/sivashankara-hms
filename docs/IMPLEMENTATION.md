@@ -255,6 +255,21 @@ Doctors get no department tabs on Today’s OPD or In-patients, no hospital figu
 - Confirmations (cancel visit, discharge, refer, delete reminder) and notices use the app’s own dialog, never the browser’s pop-up.
 - Dropdowns, choice buttons and tabs are the app’s own controls, styled the same on every screen.
 
+## Departments, follow-ups and the TV
+
+New departments, WhatsApp follow-ups and the TV layout need no SQL: start-up upgrades add `appointments.reminded_at` and `appointments.booked_by`.
+
+| Feature | Where | Behaviour |
+| --- | --- | --- |
+| Add department | `POST /api/admin/departments` (admin) | Code (2–12 letters, unique), 2-letter `id_prefix` (unique), colour, fee, revisit days, Telugu name. Colour, Telugu name, fee, revisit days and Shown can be edited later; the prefix cannot. |
+| Department colours | `loadDeptColors()` in `api.js` | Reads `/api/public/departments` and writes a `.d-x-<code>` CSS class per added department from `theme_color`; the built-in three keep their tokens. Doctors and nurses of an added department get a sidebar in its colour (`theme-custom`). |
+| Follow-up booking | `POST /api/follow-ups` (reception, doctor, nurse); a prescription with `follow_up_on` | `services/followup.js` creates a confirmed appointment (`source` `follow_up` or `desk`) with the patient’s usual doctor, or moves the open one with the same doctor; sends WhatsApp `follow_up` at once. Past dates are refused. |
+| Reminder | Scheduler, every 10 minutes | Once a day after 9 am IST, appointments for tomorrow with no `reminded_at` get WhatsApp `follow_up_reminder`; `reminded_at` is then set. |
+| TV | `pages/Display.jsx` | Per doctor: Now (top), Next (large, centred in a framed box), then the following tokens. |
+| Layout | `styles.css` v9 | Sidebar and top bar float 12 px from the edges with 22 px and 16 px corners; full-width again under 900 px. |
+
+The two new WhatsApp templates and their Telugu wording are in `docs/WHATSAPP_TEMPLATES.md`; they must be approved in Meta Business Manager before real messages go out.
+
 ## Overview dates and finance
 
 Every Overview filters by date, and admin and billing get a finance panel; both come from one endpoint so the tiles, bars and lists always agree.
@@ -362,6 +377,8 @@ The same flow is checked automatically before every release: `node scripts/smoke
 Sixteen problems were found while building these changes; all are fixed and covered by the checklist above. Commits are in `zetaacraftai/sivashankara-hms` on `main`.
 
 Overview round, commit `ba0775c`: the Overview had no date filter and no money figures, the admin Reports tab was fixed to the last 30 days, and long tables stretched the page. All four are fixed as described in “Overview dates and finance”; doctors’ period figures and department rows are limited to their own department.
+
+Departments round, commit `6b0ae85`: lists built from a derived array (“Needs the desk”) marked every row “New” on first load because the empty array counted as loaded; now `null` is passed until the data arrives. Lab, pharmacy and billing no longer see hospital-wide live panels, and tile rows no longer leave a single tile on a second line.
 
 Latest round, commit `df84620`:
 

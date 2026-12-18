@@ -172,6 +172,15 @@ Front desk → **Emergency** admits straight to a bed. If the name is unknown, r
 4. When that patient is admitted, the booked bed is used automatically.
 5. To cancel a booking, click the amber bed and confirm.
 
+### Book the next visit (follow-up)
+
+1. Open the patient: on **Front desk** pick the patient, or on **Today’s OPD** click the visit’s row.
+2. Under **Next visit**, press **1 week**, **2 weeks** or **1 month**, or choose a date.
+3. Press **Book & WhatsApp**. The visit is booked with the patient’s usual doctor and the patient gets a WhatsApp message with the date at once.
+4. The day before the visit, after 9 am, the patient gets a WhatsApp reminder automatically.
+
+Booked visits appear under **Appointments** marked “Next visit (desk)” or “Doctor follow-up”, and “Reminder sent” once the reminder has gone. Booking again for the same patient and doctor moves the date instead of adding a second visit.
+
 ### Payments
 
 **Billing** lists bills due, open in-patient bills and today’s bills, with filters by type. Open a bill to take a payment or an advance and print a receipt.
@@ -206,6 +215,8 @@ The bar at the bottom lights up the obvious next step:
 | **Admit** | Patient needs a bed | Choose ward and bed; the admission starts |
 
 Tick **Call the next patient when I finish** to call the next token automatically.
+
+**Follow-up**: setting a **Review on** date in the prescription, or using **Next visit** under the prescription, books the patient’s next visit and WhatsApps them the date, with a reminder the day before.
 
 ### In-patients and procedures
 
@@ -282,6 +293,15 @@ The administrator can open every screen and is the only role that manages staff,
 
 Admin can also book and cancel rooms on the **Bed board**, and set **Reminders** for a whole department with sound and vibration.
 
+### Add a department
+
+1. **Admin & reports → Departments → Add department**.
+2. Pick a common department (General Medicine, General Surgery, Obstetrics & Gynaecology, ENT, Dermatology, Cardiology, Neurology, Physiotherapy, Dental, Ophthalmology) or type your own.
+3. Check the name, Telugu name, short code, the 2-letter **patient-ID prefix** (for example EN for ENT gives EN0000001), colour, fee and free-revisit days, then press **Add department**.
+4. Under **Staff**, add the department’s doctors and nurses with that department.
+
+The new department appears at once on the front desk, in department tabs, on the TV and in reports, in its own colour. Untick **Shown** to hide a department from the desks without losing its history. The prefix cannot be changed once patients are registered.
+
 Before going live, the admin should change every staff password, check consultation fees and test prices (doctors, lab and reception can add a missing test with its price), and enter the hospital’s address and phone so they print on prescriptions.
 
 ## Patient portal and waiting-room TV
@@ -297,7 +317,7 @@ Patients open **https://shivashankara-hms.onrender.com/portal** on their own pho
 
 ### Waiting-room TV
 
-Open **https://shivashankara-hms.onrender.com/display** on the TV’s browser and press F11 for full screen; no sign-in is needed. It shows each doctor’s current token and the tokens waiting, by token number only. A called token flashes full screen with a chime. One TV can show all departments; a department’s own TV uses /display?depts=ORTHO, /display?depts=IVF or /display?depts=PAED.
+Open **https://shivashankara-hms.onrender.com/display** on the TV’s browser and press F11 for full screen; no sign-in is needed. Each doctor has a column: the token now inside at the top, the \*\*Next\*\* token large in the middle of the screen, and the tokens after it below, by token number only. A called token flashes full screen with a chime. One TV can show all departments; a department’s own TV uses /display?depts=ORTHO, /display?depts=IVF or /display?depts=PAED.
 
 ## Demo script
 

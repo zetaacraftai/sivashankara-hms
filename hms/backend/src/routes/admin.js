@@ -100,10 +100,19 @@ r.get('/audit', admin, async (req, res) => {
 
 // Storage housekeeping: create future partitions; show table sizes
 r.post('/maintenance/partitions', admin, async (_req, res) => { await db.q('SELECT ensure_month_partitions(1,6)'); res.json({ ok: true }); });
+// Database size vs. the plan limit (DB_LIMIT_MB, default 500 = Supabase free plan)
+export async function storageStatus() {
+  const limitMb = Number(process.env.DB_LIMIT_MB || 500);
+  const { bytes } = await db.one('SELECT pg_database_size(current_database()) AS bytes');
+  const pct = Math.round((bytes / (limitMb * 1048576)) * 1000) / 10;
+  return { used_mb: Math.round(bytes / 104857.6) / 10, limit_mb: limitMb, used_pct: pct, level: pct >= 90 ? 'critical' : pct >= 75 ? 'warning' : 'ok' };
+}
+r.get('/storage-status', auth(), async (_req, res) => res.json(await storageStatus()));
 r.get('/maintenance/storage', admin, async (_req, res) => {
-  res.json(await db.many(`SELECT relname AS table, pg_size_pretty(pg_total_relation_size(c.oid)) AS size, reltuples::bigint AS approx_rows
+  const tables = await db.many(`SELECT relname AS table, pg_size_pretty(pg_total_relation_size(c.oid)) AS size, reltuples::bigint AS approx_rows
     FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p')
-    ORDER BY pg_total_relation_size(c.oid) DESC LIMIT 40`));
+    ORDER BY pg_total_relation_size(c.oid) DESC LIMIT 40`);
+  res.json({ ...(await storageStatus()), tables });
 });
 
 // Read-only data browser: every table with live rows (passwords and OTPs never leave the server)

@@ -1,0 +1,45 @@
+# Free nightly database backup (02:30 IST). The copy is ENCRYPTED with your BACKUP_PASSWORD
+# before it is stored, so nobody can read patient data from it without that password —
+# important because this repository is public.
+#
+# One-time setup: GitHub repo → Settings → Secrets and variables → Actions → Secrets tab →
+#   New repository secret  DATABASE_URL     = the same Supabase Session pooler line you gave Render
+#   New repository secret  BACKUP_PASSWORD  = a long password you will keep safe (needed to restore!)
+# Backups appear under Actions → Daily database backup → a run → Artifacts (kept 30 days).
+# How to restore: docs/BACKUPS.md
+name: Daily database backup
+on:
+  schedule:
+    - cron: "0 21 * * *"      # 21:00 UTC = 02:30 IST
+  workflow_dispatch: {}
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check settings
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSWORD" ]; then
+            echo "::error::Add the DATABASE_URL and BACKUP_PASSWORD secrets first (see the top of this file)"; exit 1; fi
+      - name: Dump the hospital tables
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          docker run --rm -e PGSSLMODE=require postgres:17 \
+            pg_dump --dbname="$DATABASE_URL" --schema=public --no-owner --no-privileges -Fc > hms.dump
+          ls -lh hms.dump
+      - name: Encrypt
+        env:
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSWORD" \
+              --symmetric --cipher-algo AES256 -o "hms-$(date -u +%F).dump.gpg" hms.dump
+          rm hms.dump
+      - name: Keep for 30 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: hms-backup-${{ github.run_number }}
+          path: hms-*.dump.gpg
+          retention-days: 30

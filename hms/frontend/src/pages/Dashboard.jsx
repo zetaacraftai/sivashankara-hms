@@ -4,6 +4,14 @@ import { api, deptCls, tvLinkProps, inr, today, fmtTime } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useLoad, useSocket, Empty, DeptTag, StageTag } from '../components/ui.jsx';
 import BillModal from '../components/BillModal.jsx';
+import { StorageBar } from './Admin.jsx';
+
+// Admin only: shown when the database passes 75 % of its plan limit
+function StorageAlert() {
+  const [s] = useLoad(() => api.get('/admin/storage-status').catch(() => null));
+  if (!s || s.level === 'ok') return null;
+  return <Link to="/admin" style={{ textDecoration: 'none', color: 'inherit' }}><StorageBar s={s} /></Link>;
+}
 
 // Reception's working view: money to collect, today's bookings, and who needs attention at the desk
 function ReceptionToday() {
@@ -91,6 +99,7 @@ export default function Dashboard() {
         </div>
       )}
 
+      {user.role === 'admin' && <StorageAlert />}
       {['receptionist', 'admin'].includes(user.role) && <ReceptionToday />}
 
       <div className="split-even">

@@ -63,6 +63,20 @@ function DataTables() {
   );
 }
 
+export function StorageBar({ s }) {
+  const color = s.level === 'critical' ? 'var(--danger)' : s.level === 'warning' ? 'var(--warn)' : 'var(--ok)';
+  return (
+    <div className="panel panel-b stack">
+      <div className="spread"><h3>Database space</h3><span className="num">{s.used_mb} MB of {s.limit_mb} MB ({s.used_pct}%)</span></div>
+      <div style={{ height: 10, borderRadius: 5, background: 'var(--line-2)', overflow: 'hidden' }}>
+        <div style={{ height: '100%', width: `${Math.min(100, s.used_pct)}%`, background: color }} /></div>
+      {s.level !== 'ok' && <p style={{ color }}>{s.level === 'critical'
+        ? 'Almost full. Upgrade the database plan now (Supabase Pro), or new patients and bills will stop saving.'
+        : 'Getting full. Plan the upgrade to Supabase Pro within the next few weeks.'}</p>}
+    </div>
+  );
+}
+
 export default function Admin() {
   const [tab, setTab] = useState('reports');
   const [staff, reloadS] = useLoad(() => api.get('/admin/staff'));
@@ -118,10 +132,11 @@ export default function Admin() {
           <td><span className={`tag ${d.is_active ? 'ok' : ''}`}>{d.is_active ? 'Active' : 'Hidden'}</span></td></tr>)}</tbody></table></div>}
 
       {tab === 'storage' && <div className="stack">
+        {store && <StorageBar s={store} />}
         <p className="muted">Timeline, notes, audit and WhatsApp logs are split by month. Old months can be detached and archived as compressed files without slowing the live system.</p>
         <button className="btn" style={{ justifySelf: 'start' }} onClick={() => run(() => api.post('/admin/maintenance/partitions'), 'Next 6 months prepared').then(reloadStore)}>Prepare next 6 months</button>
         <div className="panel table-wrap"><table className="table"><thead><tr><th>Table</th><th>Size</th><th>Rows (approx.)</th></tr></thead>
-          <tbody>{store?.map((t) => <tr key={t.table}><td>{t.table}</td><td className="num">{t.size}</td><td className="num">{t.approx_rows < 0 ? '—' : t.approx_rows}</td></tr>)}</tbody></table></div>
+          <tbody>{store?.tables?.map((t) => <tr key={t.table}><td>{t.table}</td><td className="num">{t.size}</td><td className="num">{t.approx_rows < 0 ? '—' : t.approx_rows}</td></tr>)}</tbody></table></div>
       </div>}
 
       {tab === 'audit' && <div className="panel table-wrap"><table className="table"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record</th></tr></thead>

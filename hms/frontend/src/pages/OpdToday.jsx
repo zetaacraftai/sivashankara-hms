@@ -45,10 +45,10 @@ export default function OpdToday() {
   return (
     <div>
       <div className="page-head">
-        <div><h1>Today's OPD</h1><p>{rows.length} visits in token order · tap a row to see where the patient is in the flow</p></div>
+        <div><h1>Today's OPD</h1><p>{rows.length} {user.role === 'doctor' ? 'of your' : ''} visits in token order · tap a row to see where the patient is in the flow</p></div>
       </div>
       <div className="tab-stack">
-        <DeptTabs depts={depts} value={dept} onChange={setDept} counts={byDept} />
+        {user.role !== 'doctor' && <DeptTabs depts={depts} value={dept} onChange={setDept} counts={byDept} />}
         <Tabs value={group} onChange={setGroup} options={[['all', 'All', n('all')], ['waiting', 'Waiting', n('waiting')], ['doctor', 'With doctor', n('doctor')], ['tests', 'At tests', n('tests')], ['pharmacy', 'Pharmacy', n('pharmacy')], ['done', 'Done', n('done')]]} />
       </div>
       <FilterBar q={q} onQ={setQ} shown={list.length} total={inGroup.length} />

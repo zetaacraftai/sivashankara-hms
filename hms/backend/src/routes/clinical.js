@@ -15,6 +15,27 @@ const STORAGE = process.env.FILE_STORAGE_DIR || path.resolve('storage');
 const IMAGING = ['usg', 'xray', 'ct', 'mri', 'ecg'];
 
 // ---------- Catalog ----------
+// A test that is not in the list yet can be added by the doctor, lab, radiology or front desk (admin can edit it later)
+const CATS = ['lab', 'usg', 'xray', 'ct', 'mri', 'ecg', 'other'];
+r.post('/catalog/investigations', auth('doctor', 'lab_tech', 'radiology_tech', 'receptionist'), async (req, res) => {
+  const b = req.body || {};
+  const name = String(b.name || '').trim();
+  if (name.length < 2) throw bad('Enter the test name');
+  if (!CATS.includes(b.category)) throw bad('Choose the test type');
+  if (!(Number(b.price) >= 0)) throw bad('Enter the price (0 if free)');
+  const dup = await db.one('SELECT * FROM investigation_catalog WHERE lower(name)=lower($1)', [name]);
+  if (dup) {
+    if (!dup.is_active) await db.q('UPDATE investigation_catalog SET is_active=true WHERE id=$1', [dup.id]);
+    return res.json({ ...dup, is_active: true, price: toRupees(dup.price), existed: true });
+  }
+  const base = name.toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 9) || 'TEST';
+  let code = `X-${base}`, n = 1;
+  while (await db.one('SELECT 1 FROM investigation_catalog WHERE code=$1', [code])) code = `X-${base.slice(0, 7)}${++n}`;
+  const row = await db.one(`INSERT INTO investigation_catalog(category,code,name,price,tat_hours,ref_range) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+    [b.category, code, name, toPaise(b.price), b.tat_hours || 4, b.ref_range || null]);
+  audit(req.user.sub, 'add_test', 'investigation_catalog', row.id, { name, by: req.user.role });
+  res.status(201).json({ ...row, price: toRupees(row.price) });
+});
 r.get('/catalog/investigations', auth(), async (_req, res) => {
   const rows = await db.many('SELECT * FROM investigation_catalog WHERE is_active ORDER BY category, name');
   res.json(rows.map(x => ({ ...x, price: toRupees(x.price) })));

@@ -1,7 +1,7 @@
 // Reusable clinical inputs: vitals, investigation picker, prescription editor, results view
 import { useEffect, useMemo, useState } from 'react';
 import { api, inr, fmtDT, openFile } from '../api.js';
-import { Field, Icon, useLoad, Select } from './ui.jsx';
+import { Field, Icon, useLoad, useAction, Select } from './ui.jsx';
 
 export function Vitals({ value, onChange }) {
   const set = (k) => (e) => onChange({ ...value, [k]: e.target.value });
@@ -19,10 +19,38 @@ const FAVS = {
   IVF: ['AMH', 'FSH', 'LH', 'TSH', 'PRL', 'USG-TVS', 'USG-FOLL', 'SEMEN', 'BHCG', 'HSG'],
   PAED: ['CBC', 'CRP', 'URINE', 'XR-CHEST', 'ELEC'],
 };
+const TEST_TYPES = [['lab', 'Lab'], ['usg', 'Ultrasound'], ['xray', 'X-ray'], ['ct', 'CT'], ['mri', 'MRI'], ['ecg', 'ECG'], ['other', 'Other']];
+
+/** Add a test that is not in the list yet; it is saved to the catalogue for everyone */
+export function AddTest({ name = '', onAdded, onCancel }) {
+  const [f, setF] = useState({ name, category: 'lab', price: '' });
+  const [run, busy] = useAction();
+  const [tried, setTried] = useState(false);
+  const errs = { name: f.name.trim().length < 2 && 'Enter the test name', price: (f.price === '' || Number(f.price) < 0) && 'Enter the price (0 if free)' };
+  const save = async () => {
+    setTried(true);
+    if (errs.name || errs.price) return;
+    const r = await run(() => api.post('/catalog/investigations', { ...f, price: Number(f.price) }), `“${f.name.trim()}” added to the test list`);
+    if (r) onAdded(r);
+  };
+  return (
+    <div className="add-test">
+      <div className="grid-3" style={{ gridTemplateColumns: '2fr 1fr 1fr' }}>
+        <Field label="New test name" required error={tried ? errs.name || undefined : undefined}><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus /></Field>
+        <Field label="Type" required><Select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{TEST_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
+        <Field label="Price (₹)" required error={tried ? errs.price || undefined : undefined}><input className="input" type="number" min="0" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></Field>
+      </div>
+      <div className="row"><button type="button" className="btn primary sm" disabled={busy} onClick={save}><Icon name="plus" />Add and select</button>
+        <button type="button" className="btn ghost sm" onClick={onCancel}>Cancel</button></div>
+    </div>
+  );
+}
+
 export function InvestigationPicker({ value, onChange, dept }) {
-  const [cat] = useLoad(() => api.get('/catalog/investigations'));
+  const [cat, , , setCat] = useLoad(() => api.get('/catalog/investigations'));
   const [q, setQ] = useState('');
   const [tab, setTab] = useState('fav');
+  const [adding, setAdding] = useState(false);
   const list = useMemo(() => {
     if (!cat) return [];
     if (q) return cat.filter((c) => (c.name + c.code).toLowerCase().includes(q.toLowerCase()));
@@ -32,6 +60,8 @@ export function InvestigationPicker({ value, onChange, dept }) {
   const toggle = (id) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
   const chosen = (cat || []).filter((c) => value.includes(c.id));
   const total = chosen.reduce((s, c) => s + Number(c.price), 0);
+  const allOn = list.length > 0 && list.every((c) => value.includes(c.id));
+  const toggleAll = () => onChange(allOn ? value.filter((id) => !list.some((c) => c.id === id)) : [...new Set([...value, ...list.map((c) => c.id)])]);
   return (
     <div className="stack">
       <div className="row wrap">
@@ -39,7 +69,12 @@ export function InvestigationPicker({ value, onChange, dept }) {
         <div className="seg">{[['fav', 'Common'], ...Object.entries(CAT_LABEL).slice(0, 6)].map(([k, l]) =>
           <button key={k} type="button" className={tab === k && !q ? 'on' : ''} onClick={() => { setTab(k); setQ(''); }}>{l}</button>)}</div>
       </div>
-      <div className="chip-pick">{list.map((c) => <button key={c.id} type="button" className={value.includes(c.id) ? 'on' : ''} onClick={() => toggle(c.id)}>{c.name}</button>)}</div>
+      {list.length > 1 && <label className="check small"><input type="checkbox" checked={allOn} onChange={toggleAll} />Select all {list.length} shown</label>}
+      <div className="chip-pick test-pick">{list.map((c) => <button key={c.id} type="button" className={value.includes(c.id) ? 'on' : ''} aria-pressed={value.includes(c.id)} onClick={() => toggle(c.id)}>
+        <i className="tick">{value.includes(c.id) ? '✓' : ''}</i>{c.name}<small>₹{Number(c.price)}</small></button>)}</div>
+      {q && !list.length && !adding && <p className="small muted">No test called “{q}”.</p>}
+      {adding ? <AddTest name={q} onCancel={() => setAdding(false)} onAdded={(t) => { setCat([...(cat || []).filter((c) => c.id !== t.id), t]); onChange([...new Set([...value, t.id])]); setAdding(false); setQ(''); }} />
+        : <button type="button" className="btn sm rx-add" onClick={() => setAdding(true)}><Icon name="plus" />{q && !list.length ? `Add “${q}” as a new test` : 'Test not in the list? Add it'}</button>}
       {chosen.length > 0 && <p className="small"><b>{chosen.length} selected</b> · {chosen.map((c) => c.name).join(', ')} · <span className="num">{inr(total)}</span></p>}
     </div>
   );

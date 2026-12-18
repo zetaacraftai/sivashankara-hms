@@ -158,11 +158,11 @@ export function Journey({ kind, stage, outcome, dept, labels }) {
   );
 }
 
-export function SearchBox({ value, onChange, placeholder, autoFocus }) {
+export function SearchBox({ value, onChange, placeholder, autoFocus, id }) {
   return (
     <div style={{ position: 'relative' }}>
       <Icon name="search" style={{ position: 'absolute', left: 12, top: 11, width: 18, color: 'var(--ink-3)' }} />
-      <input className="input" style={{ paddingLeft: 38 }} value={value} autoFocus={autoFocus} placeholder={placeholder}
+      <input id={id} className="input" style={{ paddingLeft: 38 }} value={value} autoFocus={autoFocus} placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)} />
     </div>
   );

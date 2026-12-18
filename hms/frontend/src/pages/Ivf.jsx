@@ -110,7 +110,7 @@ export default function Ivf() {
       <div className="page-head">
         <div><h1>IVF & embryology</h1><p>Couples, treatment cycles, monitoring and frozen embryo inventory</p></div>
         <div className="row"><Seg value={tab} onChange={setTab} options={[['couples', 'Couples'], ['cryo', `Cryo store (${cryo?.length ?? 0})`]]} />
-          <button className="btn" onClick={() => setLink(true)}><Icon name="plus" />Link couple</button></div>
+          {user?.role !== 'doctor' && <button className="btn" onClick={() => setLink(true)}><Icon name="plus" />Link couple</button>}</div>
       </div>
       {tab === 'cryo' ? (
         <div className="panel table-wrap">{!cryo?.length ? <Empty title="No frozen embryos" /> : (

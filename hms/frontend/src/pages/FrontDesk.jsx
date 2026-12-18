@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, inr, ageOf, deptCls, fmtTime } from '../api.js';
-import { Field, Modal, Empty, Seg, SearchBox, DeptTag, StageTag, Choice, useLoad, useAction, useSocket, Icon, Select, useLive, useArrivals } from '../components/ui.jsx';
+import { Field, Modal, Empty, Seg, SearchBox, DeptTag, StageTag, Choice, useLoad, useAction, useSocket, Icon, Select, useLive, useArrivals, useConfirm } from '../components/ui.jsx';
 
 const BLOOD = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
 
@@ -13,6 +13,8 @@ export function PatientForm({ onClose, onSaved, initial = {}, defaultDept }) {
   const [partner, setPartner] = useState({});
   const [run, busy] = useAction();
   const [tried, setTried] = useState(false);
+  const [nextId, setNextId] = useState(null);
+  useEffect(() => { setNextId(null); if (f.dept_id) api.get(`/patients/next-id?dept_id=${f.dept_id}`).then((r) => setNextId(r.next)).catch(() => {}); }, [f.dept_id]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const active = (depts || []).filter((d) => d.is_active);
   const dept = active.find((d) => String(d.id) === String(f.dept_id));
@@ -36,7 +38,7 @@ export function PatientForm({ onClose, onSaved, initial = {}, defaultDept }) {
   };
   return (
     <Modal title="New patient" onClose={onClose} footer={<>
-      <span className={`small grow ${tried && bad.length ? 'err-text' : 'muted'}`}>{tried && bad.length ? `Fill the ${bad.length} field${bad.length > 1 ? 's' : ''} marked in red` : dept ? <>Patient ID will start with <b>{dept.id_prefix || dept.code.slice(0, 2)}</b></> : <><i className="req">*</i> marks a required field</>}</span>
+      <span className={`small grow ${tried && bad.length ? 'err-text' : 'muted'}`}>{tried && bad.length ? `Fill the ${bad.length} field${bad.length > 1 ? 's' : ''} marked in red` : dept ? <>Patient ID will be <b className="num pid-preview">{nextId || `${dept.id_prefix || dept.code.slice(0, 2)}…`}</b></> : <><i className="req">*</i> marks a required field</>}</span>
       <button className="btn" onClick={onClose}>Cancel</button>
       <button className="btn primary" disabled={busy} onClick={save}>{busy ? 'Registering…' : 'Register patient'}</button></>}>
       <div className="stack">
@@ -44,7 +46,7 @@ export function PatientForm({ onClose, onSaved, initial = {}, defaultDept }) {
           <div className="dept-pick">{active.map((d) => (
             <button key={d.id} type="button" className={`${deptCls(d.code)} ${String(f.dept_id) === String(d.id) ? 'on' : ''}`}
               onClick={() => { setF({ ...f, dept_id: d.id }); if (d.code !== 'IVF') setIvf(false); }}>
-              <i />{d.name}<small>{d.id_prefix || d.code.slice(0, 2)}0000001</small></button>))}</div>
+              <i />{d.name}<small>IDs start {d.id_prefix || d.code.slice(0, 2)}…</small></button>))}</div>
         </Field>
         <Field label="Full name" required error={err('full_name')}><input className="input" value={f.full_name || ''} onChange={set('full_name')} autoFocus /></Field>
         <div className="grid-3">
@@ -110,6 +112,7 @@ export default function FrontDesk() {
   const [opd, setOpd] = useState({ dept_id: params.get('dept') || '', doctor_id: params.get('doctor') || '', complaint: '', pay: 'cash' });
   const [er, setEr] = useState({ unknown: false, gender: 'M', advance_mode: 'cash' });
   const [run, busy] = useAction();
+  const confirm = useConfirm();
   const [today, reloadToday] = useLoad(() => api.get('/opd/today'));
   useLive(reloadToday);
   const isNew = useArrivals(today, (t) => `${t.id}:${t.stage}`);
@@ -155,8 +158,11 @@ export default function FrontDesk() {
       <div className="split">
         <section className="panel sticky-col">
           <div className="panel-b stack">
-            <SearchBox value={q} onChange={setQ} placeholder="Patient ID, mobile or name" autoFocus />
-            <button className="btn" onClick={() => setShowNew(true)}><Icon name="plus" />New patient</button>
+            <div className="who-pick">
+              <button type="button" className="on" onClick={() => document.getElementById('pt-search')?.focus()}><Icon name="search" /><span><b>Existing patient</b><small>Search by ID, mobile or name</small></span></button>
+              <button type="button" onClick={() => setShowNew(true)}><Icon name="plus" /><span><b>New patient</b><small>Register and get an ID</small></span></button>
+            </div>
+            <SearchBox id="pt-search" value={q} onChange={setQ} placeholder="Patient ID (e.g. OR0000023), mobile or name" autoFocus />
           </div>
           <div className="scroll-list">
             {results.map((p) => (
@@ -182,7 +188,7 @@ export default function FrontDesk() {
         <section className="stack">
           {patient && (
             <div className="panel panel-b spread">
-              <div><h2>{patient.full_name}</h2><p className="muted">{patient.uhid} · {patient.gender} {ageOf(patient.dob) ? `${ageOf(patient.dob)} y` : ''} · {patient.phone}{patient.city ? ` · ${patient.city}` : ''}</p>
+              <div><div className="row"><span className="pid-badge num">{patient.uhid}</span><h2>{patient.full_name}</h2></div><p className="muted">{patient.gender} {ageOf(patient.dob) ? `${ageOf(patient.dob)} y` : ''} · {patient.phone}{patient.city ? ` · ${patient.city}` : ''}</p>
                 {patient.allergies && <span className="tag danger" style={{ marginTop: 6 }}>Allergy: {patient.allergies}</span>}</div>
               <Link className="btn sm" to={`/history/${patient.uhid}`}>History</Link>
             </div>
@@ -246,7 +252,8 @@ export default function FrontDesk() {
         </section>
       </div>
       {showNew && <PatientForm defaultDept={opd.dept_id} initial={/^\d{10}$/.test(q) ? { phone: q } : q ? { full_name: q } : {}} onClose={() => setShowNew(false)}
-        onSaved={(p) => { setShowNew(false); setPatient(p); setResults([p]); if (p.reg_dept_id) setOpd((o) => ({ ...o, dept_id: p.reg_dept_id, doctor_id: '' })); }} />}
+        onSaved={(p, couple) => { setShowNew(false); setPatient(p); setResults([p]); if (p.reg_dept_id) setOpd((o) => ({ ...o, dept_id: p.reg_dept_id, doctor_id: '' }));
+          confirm({ notice: true, icon: 'check', title: `Registered — patient ID ${p.uhid}`, body: `${p.full_name} is selected. Write this ID on the file${couple?.partner ? `; partner ${couple.partner.full_name} got ${couple.partner.uhid}` : ''}. Next: choose the doctor and issue the token.`, confirmText: 'OK' }); }} />}
       {slip && <TokenSlip data={slip} onClose={() => setSlip(null)} />}
     </div>
   );

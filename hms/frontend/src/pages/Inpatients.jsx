@@ -169,7 +169,7 @@ export default function Inpatients() {
         <div><h1>In-patients</h1><p>{list?.length ?? 0} currently admitted{user.role === 'doctor' ? ' under your care' : ''}</p></div>
 
       </div>
-      <div className="tab-stack"><DeptTabs depts={depts} value={dept} onChange={setDept} counts={byDept} /></div>
+      {user.role !== 'doctor' && <div className="tab-stack"><DeptTabs depts={depts} value={dept} onChange={setDept} counts={byDept} /></div>}
       <div className="split">
         <section className="panel sticky-col">
           <div className="panel-b"><SearchBox value={q} onChange={setQ} placeholder="Name, UHID or bed" /></div>

@@ -45,7 +45,17 @@ r.get('/', auth(), async (req, res) => {
 });
 
 // Register (optionally with IVF couple: partner may be omitted)
-r.post('/', auth('receptionist', 'doctor', 'nurse'), async (req, res) => {
+// Preview of the next patient ID for a department (nothing is reserved until the patient is registered)
+r.get('/next-id', auth('receptionist', 'nurse'), async (req, res) => {
+  await ready();
+  const d = await db.one('SELECT id_prefix FROM departments WHERE id=$1', [req.query.dept_id]);
+  if (!d) throw bad('Choose the department');
+  const k = await db.one('SELECT last_no FROM id_counters WHERE prefix=$1', [d.id_prefix]);
+  res.json({ next: d.id_prefix + String((k?.last_no || 0) + 1).padStart(7, '0') });
+});
+
+// Only the front desk and nursing register patients (doctors see patients sent to them)
+r.post('/', auth('receptionist', 'nurse'), async (req, res) => {
   await ready();                                   // make sure patient-ID tables exist
   const out = await tx(async (c) => {
     if (req.body.couple && !req.body.dept_id) req.body.dept_id = (await db.one(`SELECT id FROM departments WHERE code='IVF'`, [], c))?.id;

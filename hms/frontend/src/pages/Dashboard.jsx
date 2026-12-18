@@ -140,7 +140,7 @@ export default function Dashboard() {
 
       <RoleToday user={user} />
 
-      {counts && (
+      {counts && user.role !== 'doctor' && (
         <div className="figures">
           <div><b>{counts.op_today}</b><span>OPD visits today</span></div>
           <div className="hl"><b>{counts.waiting}</b><span>Waiting for doctor</span></div>
@@ -155,7 +155,7 @@ export default function Dashboard() {
       {user.role === 'admin' && <StorageAlert />}
       {['receptionist', 'admin'].includes(user.role) && <ReceptionToday />}
 
-      <div className="split-even">
+      {user.role !== 'doctor' && <div className="split-even">
         <section className="panel">
           <div className="panel-h"><h3>Departments today</h3>
             <div className="row wrap"><span className="tag warn">{counts?.pending_investigations ?? 0} tests pending</span><span className="tag accent">{counts?.pending_prescriptions ?? 0} to dispense</span></div></div>
@@ -185,7 +185,7 @@ export default function Dashboard() {
             })}</div>
           )}
         </section>}
-      </div>
+      </div>}
 
     </div>
   );

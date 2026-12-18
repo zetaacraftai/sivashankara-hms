@@ -43,7 +43,11 @@ r.post('/patient/otp', async (req, res) => {
     ON CONFLICT (phone) DO UPDATE SET code_hash=EXCLUDED.code_hash, expires_at=EXCLUDED.expires_at, attempts=0`,
     [phone, await bcrypt.hash(code, 8)]);
   sendWhatsApp(phone, 'otp', [code], pts[0].preferred_lang);
-  res.json({ sent: true, ...(config.devOtp ? { devCode: code } : {}) });
+  // Show the code on screen only while WhatsApp is not connected AND this is a test setup
+  // (development, SAMPLE_DATA=1, or the sample hospital is loaded). A real hospital never sees it.
+  const demo = !config.whatsapp.token && (config.devOtp
+    || (await db.one(`SELECT to_regclass('public.demo_meta') IS NOT NULL AS d`)).d);
+  res.json({ sent: true, ...(demo ? { devCode: code } : {}) });
 });
 
 r.post('/patient/verify', async (req, res) => {

@@ -34,7 +34,9 @@ app.get('/api/health', async (_req, res) => {
     res.json({ ok: true, database: 'connected', demo, at: new Date() });
   } catch (e) {
     const m = String(e.message || e);
-    const hint = /password authentication/i.test(m) ? 'Wrong database password in DATABASE_URL.'
+    const hint = /CIRCUITBREAKER|too many authentication failures/i.test(m)
+        ? 'Supabase has temporarily blocked logins after repeated wrong passwords. Fix the password in DATABASE_URL, then wait a few minutes — the block lifts by itself.'
+      : /password authentication/i.test(m) ? 'Wrong database password in DATABASE_URL.'
       : /Tenant or user not found/i.test(m) ? 'Wrong user name in DATABASE_URL — use the Session pooler line (user looks like postgres.xxxxxxxx).'
       : /ENOTFOUND|getaddrinfo/i.test(m) ? 'The database address in DATABASE_URL is wrong or misspelled.'
       : /timeout|ETIMEDOUT|ECONNREFUSED/i.test(m) ? 'Cannot reach the database — use the Session pooler line, port 5432, and check the Supabase project is not paused.'

@@ -71,8 +71,17 @@ export async function tick() {
 }
 
 let timer;
+let pausedUntil = 0;
 export function startScheduler(everyMs = 15000) {
-  const run = () => tick().catch(e => console.error('scheduler', e.message));
+  // If the database refuses our password, stop retrying for 5 minutes: repeated wrong logins make
+  // Supabase block ALL connections for a while (ECIRCUITBREAKER).
+  const run = () => {
+    if (Date.now() < pausedUntil) return;
+    tick().catch((e) => {
+      console.error('scheduler', e.message);
+      if (/authentication|CIRCUITBREAKER|Tenant or user/i.test(e.message)) pausedUntil = Date.now() + 5 * 60 * 1000;
+    });
+  };
   run();
   timer = setInterval(run, everyMs);
   // daily: make sure next months' partitions exist
